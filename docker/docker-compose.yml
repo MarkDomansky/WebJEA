@@ -1,19 +1,31 @@
-# WebJEA on Linux containers. Run from this folder:
+# WebJEA on Linux containers, built from the published image. Run from this folder:
 #   docker compose up -d
 #
 # Put your webjea.json and scripts in ./scripts before starting (see
 # docs/docker.md). Linux hosting requires Entra ID authentication.
+#
+# `up` builds a thin image FROM the published one with ./scripts baked in (see
+# examples/Dockerfile): it deletes the demo scripts from /webjea/scripts and
+# copies in yours. pull_policy: build rebuilds on every `up`, so re-run it after
+# changing a script. To run with the default demo scripts instead, comment out the
+# two marked steps in examples/Dockerfile.
+#
+# Pin a release with WEBJEA_TAG in .env, e.g. WEBJEA_TAG=2100.0.0, or
+# WEBJEA_TAG=alpha / beta to follow a prerelease channel. To troubleshoot, append
+# -pwsh (e.g. WEBJEA_TAG=latest-pwsh), `docker compose up -d`, then
+# `docker exec -it <container> pwsh`. Docker Hub mirror: set build arg
+# WEBJEA_IMAGE=docker.io/markdomansky/webjea.
 name: webjea
 services:
   node:
     build:
-      context: ..
-      dockerfile: docker/Dockerfile
-      # To troubleshoot, switch to the variant with an interactive shell:
-      # target: pwsh and image: webjea:latest-pwsh, then
-      # `docker compose up -d --build` and `docker exec -it <container> pwsh`.
-      target: runtime
-    image: webjea:latest
+      context: .
+      dockerfile: examples/Dockerfile
+      args:
+        WEBJEA_TAG: ${WEBJEA_TAG:-latest}
+        SCRIPTS: scripts        # source folder, relative to this file
+    image: webjea-local:latest
+    pull_policy: build
     ports:
       - "8080:8080"
     environment:
@@ -35,7 +47,8 @@ services:
       # Kestrel__Certificates__Default__Path: /https/webjea.pfx
       # Kestrel__Certificates__Default__Password: "<pfx-password>"
     volumes:
-      - ./scripts:/webjea/scripts
+      # No ./scripts mount: the scripts are baked into the image (a bind mount would
+      # hide them).
       - ./logs:/webjea/logs
       # - ./certs:/https:ro   # only needed for the direct-TLS example above
       # - ./certs:/certs:ro   # only needed for the Graph certificate above
