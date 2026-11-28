@@ -43,6 +43,14 @@ builder.Services.Configure<HttpsRedirectionOptions>(options =>
 
 bool isDevelopment = builder.Environment.IsDevelopment();
 string authMode = builder.Configuration["Authentication:Mode"] ?? "Windows";
+bool isEntraMode = string.Equals(authMode, "Entra", StringComparison.OrdinalIgnoreCase);
+// Reject anything else outright: falling through to Windows auth would turn a
+// typo or a quoted value (e.g. "Entra" from an env file) into the wrong auth mode.
+if (!isEntraMode && !string.Equals(authMode, "Windows", StringComparison.OrdinalIgnoreCase))
+{
+    throw new InvalidOperationException(
+        $"Authentication:Mode '{authMode}' is not supported. Use 'Windows' or 'Entra'.");
+}
 bool devAutoLogin = isDevelopment && builder.Configuration.GetValue<bool>("WebJEA:DevAutoLogin");
 
 if (devAutoLogin)
@@ -52,7 +60,7 @@ if (devAutoLogin)
     builder.Services.AddSingleton<IGroupResolver, DevGroupResolver>();
     builder.Services.AddSingleton<IUserContextFactory, ClaimsUserContextFactory>();
 }
-else if (string.Equals(authMode, "Entra", StringComparison.OrdinalIgnoreCase))
+else if (isEntraMode)
 {
     builder.AddWebJeaEntraAuth();
 }
