@@ -18,12 +18,36 @@ namespace WebJEA.Tests.Api;
 internal static class LogCapture
 {
     private static readonly object Gate = new object();
-    private static readonly NLog.Targets.MemoryTarget Target = new NLog.Targets.MemoryTarget("apitest-memory")
+    private static readonly ConcurrentMemoryTarget Target = new ConcurrentMemoryTarget("apitest-memory")
     {
         // same request ID renderer as NLog.config, so tests can match a response's requestId
-        Layout = "${level}|${logger}|${message}|${aspnet-TraceIdentifier}",
-        MaxLogsCount = 5000
+        Layout = "${level}|${logger}|${message}|${aspnet-TraceIdentifier}"
     };
+
+    /// <summary>
+    /// NLog's MemoryTarget appends to a plain List under NLog's own lock, so reading it
+    /// while another test's host is logging can throw ("Destination array was not long
+    /// enough"). A ConcurrentQueue can be enumerated safely while it is being written.
+    /// </summary>
+    private sealed class ConcurrentMemoryTarget : NLog.Targets.TargetWithLayout
+    {
+        private const int MaxLogsCount = 5000;
+
+        public ConcurrentMemoryTarget(string name)
+        {
+            Name = name;
+        }
+
+        public System.Collections.Concurrent.ConcurrentQueue<string> Logs { get; } = new();
+
+        protected override void Write(NLog.LogEventInfo logEvent)
+        {
+            Logs.Enqueue(RenderLogEvent(Layout, logEvent));
+            while (Logs.Count > MaxLogsCount && Logs.TryDequeue(out _))
+            {
+            }
+        }
+    }
 
     /// <summary>Call after the host has started; re-attaches if the host reloaded the NLog config.</summary>
     public static void Ensure()
@@ -42,7 +66,7 @@ internal static class LogCapture
     {
         lock (Gate)
         {
-            return Target.Logs.ToArray().Any(line => line.Contains(text));
+            return Target.Logs.Any(line => line.Contains(text));
         }
     }
 
@@ -50,7 +74,7 @@ internal static class LogCapture
     {
         lock (Gate)
         {
-            return Target.Logs.ToArray().Any(line => Regex.IsMatch(line, pattern));
+            return Target.Logs.Any(line => Regex.IsMatch(line, pattern));
         }
     }
 }
