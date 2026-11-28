@@ -7,7 +7,7 @@ WebJEA publishes prebuilt Linux container images with every release, and ships t
 - **Platforms:** `linux/amd64` and `linux/arm64`. There are no Windows container images — on Windows hosts, install the release zip ([Installation.md](Installation.md)).
 - **Base image:** `mcr.microsoft.com/dotnet/aspnet:10.0`
 - **Authentication:** Entra ID only
-- **Scripts volume:** `/webjea/scripts`
+- **Scripts volume:** `/webjea/scripts`, which ships with the starter `webjea.json` and demo scripts (see [Starter scripts](#starter-scripts))
 - **Logs volume:** `/webjea/logs`
 
 ## Images and tags
@@ -68,14 +68,14 @@ If using a compose `.env` file, store the secret or PFX password securely (not i
 
 ## Quick start
 
-1. Copy [docker/examples/docker-compose.single.yml](../docker/examples/docker-compose.single.yml) into an empty folder as `docker-compose.yml`, and create the content folders next to it:
+1. Copy [docker/examples/docker-compose.single.yml](../docker/examples/docker-compose.single.yml) into an empty folder as `docker-compose.yml`, together with [docker/examples/Dockerfile](../docker/examples/Dockerfile) and [Dockerfile.dockerignore](../docker/examples/Dockerfile.dockerignore), and create the content folders next to them:
 
    ```bash
    mkdir -p scripts logs
    # copy your webjea.json and .ps1 scripts into ./scripts
    ```
 
-   In `scripts/webjea.json`, set `"BasePath": "/webjea/scripts"` and use Entra group object IDs, app role values, or UPNs in `PermittedGroups` (see [entra.md](entra.md#authorizing-users)).
+   In `scripts/webjea.json`, set `"BasePath": "/webjea/scripts"` and use Entra group object IDs, app role values, or UPNs in `PermittedGroups` (see [entra.md](entra.md#authorizing-users)). To try WebJEA with the demo scripts first, skip this and comment out the two marked steps in the Dockerfile instead (see [Your scripts in the image](#your-scripts-in-the-image)).
 
 2. Create a `.env` file next to it with your Entra values and the image tag (Entra ID is required; for Windows/AD authentication see [Installation.md](Installation.md)). Keep this file out of version control:
 
@@ -86,24 +86,60 @@ If using a compose `.env` file, store the secret or PFX password securely (not i
    WEBJEA_CLIENT_SECRET=<client secret>
    ```
 
-3. Pull and run:
+3. Build and run:
 
    ```bash
    docker compose up -d
    ```
 
-   The app listens on port 8080 in the container (mapped to 8080 on the host). To upgrade, change `WEBJEA_TAG` and run `docker compose up -d` again.
+   This builds a small image on top of the published one with `./scripts` baked in, then starts it. The app listens on port 8080 in the container (mapped to 8080 on the host). After changing a script, or to upgrade (change `WEBJEA_TAG`), run `docker compose up -d` again; it rebuilds every time.
+
+### Your scripts in the image
+
+The example compose files don't mount your scripts. Instead, each one builds [docker/examples/Dockerfile](../docker/examples/Dockerfile), which starts `FROM` the published image and then:
+
+1. deletes everything in `/webjea/scripts` (the demo scripts), and
+2. copies in the source folder named by the `SCRIPTS` build arg (`./scripts`, or `./hr/scripts` and `./finance/scripts` in the sub-sites example).
+
+Comment out those two steps to run the container with the default demo scripts instead. The copied files are set to root-owned and world-readable, like the published image. `pull_policy: build` makes every `docker compose up` rebuild, so script changes take effect on the next `up`. Add `--pull` (`docker compose build --pull`) to refresh the base image for the same tag.
+
+Baking the scripts in means a running container can't drift from what you built, and the same image runs anywhere. If you'd rather edit scripts live on the host, remove the two steps and bind-mount the folder instead (`- ./scripts:/webjea/scripts:ro` under `volumes:`).
+
+### Starter scripts
+
+The image includes the same starter `webjea.json`, `overview.ps1` and `validate.ps1` as the release zip, already at `/webjea/scripts`, with `BasePath` set to `/webjea/scripts`. What you see depends on how the folder is mounted:
+
+| Mount | `/webjea/scripts` contains |
+| --- | --- |
+| None | the starter files |
+| New named volume (`-v webjea-scripts:/webjea/scripts`) | the starter files, copied in on first use; edit them as root (`docker exec -u root ...`) |
+| Bind mount (`./scripts:/webjea/scripts`) | only what's in the host folder; the starter files are hidden |
+
+The example compose files use none of these. They build an image with your own scripts in place of the starter files (see [Your scripts in the image](#your-scripts-in-the-image)).
+
+To start your own scripts folder from the starter files, copy them out of the image:
+
+```bash
+docker create --name webjea-tmp ghcr.io/markdomansky/webjea:latest
+docker cp webjea-tmp:/webjea/scripts/. ./scripts/
+docker rm webjea-tmp
+```
+
+In the image, `/webjea/scripts` is owned by root and world-readable (directories 755, files 644). The app runs as the non-root `app` user and only reads it, so a compromised app process can't rewrite the scripts it runs. With a bind mount the host folder's permissions apply instead: the `app` user (UID 1654) needs read access, and shouldn't have write access.
+
+The starter `webjea.json` still has `PermittedGroups` set to `.\Administrators`, which no Entra user matches, so you sign in but see no commands until you change it (see [entra.md](entra.md#authorizing-users)).
 
 ### Building from source
 
-To build the image yourself instead (e.g. to test local changes), use [docker/docker-compose.yml](../docker/docker-compose.yml), which builds from the repository rather than pulling. Fill in its `AzureAd__*` values, then from the `docker` folder:
+Every compose file under [docker/](../docker/) pulls the published image. To build the image yourself instead (e.g. to test local changes), run this from the repository root:
 
 ```bash
-mkdir -p scripts logs
-docker compose up -d --build
+docker build -f docker/Dockerfile -t webjea .
 ```
 
-Or build the image directly from the repository root with `docker build -f docker/Dockerfile -t webjea .` (add `--target pwsh` for the troubleshooting variant, `--platform linux/arm64` for Arm hosts). Self-built images use placeholder telemetry credentials, so they send no telemetry.
+Add `--target pwsh` for the troubleshooting variant, or `--platform linux/arm64` for Arm hosts. To run the result with one of the compose files, set its `image:` to your local tag. Self-built images use placeholder telemetry credentials, so they send no telemetry.
+
+For contributors, [Test/Integration/docker/Start-IntegrationContainer.ps1](../Test/Integration/docker/Start-IntegrationContainer.ps1) rebuilds the image from the working tree on every run (tagged `webjea:integration`) and runs it with `wslc`, the container CLI that ships with WSL, so Docker Desktop isn't required. Its Entra settings come from a gitignored `.env` that you copy from the committed `.env.example`.
 
 ## Multiple instances (sub-sites) and scaling
 
@@ -150,9 +186,9 @@ With an `https` URL bound like this, WebJEA redirects plain-HTTP requests to it 
 
 ## Troubleshooting
 
-The minimal image has no interactive shell for PowerShell. To get one, switch to the `-pwsh` variant of the same release, which is the same image plus `pwsh`. With the example compose files, append `-pwsh` to the tag in `.env` (e.g. `WEBJEA_TAG=2100.1.0-pwsh`) and run `docker compose up -d`.
+The minimal image has no interactive shell for PowerShell. To get one, switch to the `-pwsh` variant of the same release, which is the same image plus `pwsh`. With any of the compose files under `docker/`, append `-pwsh` to the tag in `.env` (e.g. `WEBJEA_TAG=2100.1.0-pwsh`) and run `docker compose up -d`.
 
-If you build from source, build the `pwsh` target instead (`docker build -f docker/Dockerfile --target pwsh -t webjea:latest-pwsh .`, or set `target: pwsh` and `image: webjea:latest-pwsh` in `docker/docker-compose.yml` and run `docker compose up -d --build`).
+If you build from source, build the `pwsh` target instead: `docker build -f docker/Dockerfile --target pwsh -t webjea:latest-pwsh .`. The integration compose file already builds this target.
 
 Then open a shell as the app user:
 

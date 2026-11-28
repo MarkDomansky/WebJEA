@@ -10,7 +10,7 @@
                             (verifies the Deploy.ps1 port-conflict guard + coexistence)
       2. ServerDesktop    - Windows Server (Desktop Experience), no IIS
       3. ServerCore       - Windows Server Core (shell only), no IIS
-      4. LinuxContainer   - Linux container on Docker Desktop (WSL2)
+      4. LinuxContainer   - Linux container on WSL (wslc), built from the working tree
 
     Each step prints the exact commands to run and a verification checklist.
     Press Enter to advance, Q to quit. Run with -NoPause to print an entire
@@ -423,18 +423,18 @@ function Step_ContainerContent([string]$BasePath)
     @{
         Title  = 'Prepare the scripts and logs folders'
         Body   = @(
-            'The compose file mounts .\scripts and .\logs from the docker\ folder into'
-            'the container. Seed scripts\ with the starter config and scripts, then fix'
-            'BasePath and PermittedGroups for the container environment.'
+            'Start-IntegrationContainer.ps1 mounts .\scripts and .\logs from'
+            'Test\Integration\docker into the container. scripts\ is committed with a'
+            'container-ready webjea.json and the starter scripts; only PermittedGroups'
+            'needs your Entra values.'
         )
         Code   = @(
-            'cd <repo-root>\docker'
-            'mkdir scripts, logs'
-            'Copy-Item ..\ReleaseFiles\scripts\* .\scripts\'
+            'cd <repo-root>\Test\Integration\docker'
+            'mkdir logs -Force'
         )
-        Note   = ('Edit scripts\webjea.json: set "BasePath": "{0}" and change PermittedGroups from ".\\Administrators" to Entra values - a group object ID, app role value, or user UPN, or "*" for any signed-in user (lab only). See docs/entra.md "Authorizing users".' -f $BasePath)
+        Note   = ('Edit scripts\webjea.json: confirm "BasePath": "{0}" and change PermittedGroups from ".\\Administrators" to Entra values - a group object ID, app role value, or user UPN, or "*" for any signed-in user (lab only). See docs/entra.md "Authorizing users". Do not commit your tenant''s IDs.' -f $BasePath)
         Verify = @(
-            'docker\scripts contains webjea.json, overview.ps1, validate.ps1'
+            'Test\Integration\docker\scripts contains webjea.json, overview.ps1, validate.ps1'
             "webjea.json BasePath is $BasePath"
             'PermittedGroups contains your Entra group ID / UPN (or "*" for the lab)'
         )
@@ -450,8 +450,9 @@ function Step_ContainerVerify([string]$OsNote)
             $OsNote
         )
         Code   = @(
-            'docker ps                                   # webjea container Up'
-            'docker compose logs -f webjea    # startup log; Ctrl+C to detach'
+            'wslc list                                   # webjea-integration running'
+            'wslc logs -f webjea-integration             # container output; Ctrl+C to detach'
+            'Get-Content .\logs\webjea.log -Tail 40       # app startup log'
             'curl.exe -s -o NUL -w "%{http_code}`n" http://localhost:8080/   # 302 to Entra sign-in'
             'curl.exe -s -o NUL -w "%{http_code}`n" http://localhost:8080/api/menu   # 401 (API never redirects)'
             'curl.exe -s -o NUL -w "%{http_code} -> %{redirect_url}`n" http://localhost:8080/webjea/'
@@ -462,7 +463,7 @@ function Step_ContainerVerify([string]$OsNote)
             'The Overview command runs; error/verbose/warning formatting renders'
             'Legacy /webjea/ URL returns a permanent redirect (301/308)'
             '.\logs on the host gains webjea.log (and webjea-usage.log after a run)'
-            'Restart test: docker compose restart -> site returns, session is invalidated'
+            'Restart test: wslc restart webjea-integration -> site returns, session is invalidated'
             '  (in-container session state is ephemeral - expected)'
         )
     }
@@ -652,14 +653,17 @@ function Get-Scenarios
     }
 
     $scenarios['LinuxContainer'] = @{
-        Name    = 'Linux container on Docker Desktop'
-        Summary = 'Dockerfile (Linux) + docker-compose.yml with Entra ID auth on WSL2.'
+        Name    = 'Linux container on WSL (wslc)'
+        Summary = 'Dockerfile (Linux), built from the working tree, run with wslc and Entra ID auth.'
         Steps   = @(
             @{
                 Title = 'What this scenario tests'
                 Body  = @(
-                    'Builds docker/Dockerfile and runs it with docker/docker-compose.yml on'
-                    'Docker Desktop (WSL2 backend). Linux hosting REQUIRES Entra ID'
+                    'Builds docker/Dockerfile from the working tree (the code under test, not'
+                    'a published image) and runs it with wslc, the container CLI that ships'
+                    'with WSL - no Docker Desktop needed. Test/Integration/docker/'
+                    'Start-IntegrationContainer.ps1 does the build and run (wslc has no'
+                    'compose). Linux hosting REQUIRES Entra ID'
                     'authentication - Windows/Negotiate auth needs a Windows host. The'
                     'PowerShell 7 engine ships inside the app, but scripts run on LINUX:'
                     'Windows-only modules/cmdlets are unavailable.'
@@ -667,44 +671,47 @@ function Get-Scenarios
             }
             @{
                 Title  = 'Prepare the host'
-                Body   = @('Docker Desktop in its default LINUX container mode (WSL2).')
+                Body   = @('WSL with the wslc container CLI (WSL 3.x).')
                 Code   = @(
-                    'winget install --id Docker.DockerDesktop    # if not installed'
-                    'docker version -f "{{.Server.Os}}"          # must print: linux'
+                    'wsl --update                 # installs/updates WSL, including wslc'
+                    'wslc version'
                 )
-                Verify = @('docker version reports Server OS = linux')
+                Verify = @('wslc version reports WSL 3.x')
             }
             (Step_EntraAppRegistration -RedirectUri 'http://localhost:8080/signin-oidc')
             (Step_ContainerContent -BasePath '/webjea/scripts')
             @{
                 Title  = 'Fill in the Entra values and start the container'
                 Body   = @(
-                    'Edit docker\docker-compose.yml and set the AzureAd__* placeholders'
-                    '(TenantId, ClientId, ClientSecret). Prefer a .env file over committing the'
-                    'secret: put WEBJEA_CLIENT_SECRET=... in docker\.env and reference it as'
-                    'AzureAd__ClientSecret: ${WEBJEA_CLIENT_SECRET}.'
-                    'For a certificate, use the commented AzureAd__ClientCredentials__0__*'
-                    'lines and ./certs mount instead of ClientSecret (docs/docker.md).'
+                    'The container reads its Entra values from .env (gitignored) in'
+                    'Test\Integration\docker. Copy the committed .env.example and fill in'
+                    'the values from the app registration step. For a certificate instead'
+                    'of a secret, use the commented AzureAd__ClientCredentials__0__* lines'
+                    '(docs/docker.md) and mount the PFX (add a --volume to the script).'
+                    'Start-IntegrationContainer.ps1 rebuilds the image from the working tree'
+                    'and replaces the container on every run, so re-run it after any code'
+                    'change.'
                 )
                 Code   = @(
-                    'cd <repo-root>\docker'
-                    'docker compose up -d --build'
+                    'cd <repo-root>\Test\Integration\docker'
+                    'Copy-Item .env.example .env    # first time only; never commit .env'
+                    'notepad .env                   # fill in TenantId, ClientId, ClientSecret'
+                    '.\Start-IntegrationContainer.ps1'
                 )
                 Verify = @(
-                    'Build succeeds (multi-stage: sdk:10.0 build, aspnet:10.0 runtime)'
-                    'docker ps shows webjea:latest Up with 8080->8080'
+                    'Build succeeds (multi-stage: sdk:10.0 build, aspnet:10.0 runtime + pwsh)'
+                    'wslc list shows webjea-integration (image webjea:integration) running, 8080->8080'
                 )
             }
             (Step_ContainerVerify -OsNote 'Note: the starter overview.ps1 calls Get-Process svchost, which does not exist on Linux - it will surface as a script ERROR in the output. That is fine here: it doubles as the error-rendering check (page still returns HTTP 200).')
             (Step_EntraBearerApi -BaseUrl 'http://localhost:8080')
             @{
                 Title  = 'Cleanup'
-                Body   = @('Stop and remove the stack.')
+                Body   = @('Stop and remove the container (and optionally the image).')
                 Code   = @(
-                    'docker compose down'
-                    'docker image rm webjea:latest    # optional'
+                    '.\Start-IntegrationContainer.ps1 -Stop -RemoveImage'
                 )
-                Verify = @('docker ps no longer lists the webjea container')
+                Verify = @('wslc list --all no longer lists webjea-integration')
             }
         )
     }

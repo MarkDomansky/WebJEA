@@ -57,6 +57,24 @@ RUN --mount=type=secret,id=AWS_KEY,env=AWS_KEY \
     && dotnet publish WebJEA/WebJEA.csproj --no-restore -a $TARGETARCH --configuration Release -p:Version=$VERSION --output /app/publish \
     && if [ -n "$generated" ]; then rm WebJEA/Telemetry/AwsSecrets.cs; fi
 
+# Starter webjea.json and demo scripts (the same ones the release zip ships),
+# with BasePath rewritten from the Windows default to the container's scripts
+# folder. Only that value is replaced, so the file keeps its formatting; the
+# build fails if BasePath is missing or the result is not the expected JSON.
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS scripts
+WORKDIR /scripts
+COPY ReleaseFiles/scripts/ ./
+RUN pwsh -NoLogo -NoProfile -Command ' \
+        $ErrorActionPreference = "Stop"; \
+        $target = "/webjea/scripts"; \
+        $raw = Get-Content webjea.json -Raw; \
+        $pattern = "(""BasePath""\s*:\s*)""[^""]*"""; \
+        if ($raw -notmatch $pattern) { throw "webjea.json has no BasePath to rewrite" }; \
+        $raw = ([regex]$pattern).Replace($raw, { param($m) $m.Groups[1].Value + """$target""" }, 1); \
+        if ((ConvertFrom-Json $raw).BasePath -ne $target) { throw "BasePath rewrite failed" }; \
+        Set-Content webjea.json $raw -NoNewline; \
+        Write-Host "webjea.json BasePath -> $target"'
+
 # Source of the troubleshooting pwsh. Deliberately the TARGET platform's SDK
 # (unlike `build`): pwsh's launcher is a native executable, so it must match
 # the image's architecture. Nothing runs in this stage; it is only copied from.
@@ -68,7 +86,19 @@ COPY --from=build /app/publish .
 
 # /webjea/scripts holds webjea.json and the PowerShell scripts; /webjea/logs
 # receives the NLog output (WEBJEA_LOG_DIR is read by the shipped NLog.config).
-RUN mkdir -p /webjea/scripts /webjea/logs && chown -R $APP_UID /webjea
+# The starter scripts are baked in BEFORE the VOLUME line (Docker discards
+# changes made to a volume path after it). They seed an unmounted container
+# and new named volumes; a bind mount replaces them with the host folder.
+COPY --from=scripts /scripts/ /webjea/scripts/
+# Scripts are root-owned and world-readable (dirs 755, files 644): the app only
+# reads them, so a compromised app process cannot rewrite what it executes.
+# Setting modes explicitly also normalizes a Windows build context (0777).
+# Only the logs folder is writable by the app user.
+RUN mkdir -p /webjea/scripts /webjea/logs \
+    && chown -R root:root /webjea/scripts \
+    && find /webjea/scripts -type d -exec chmod 755 {} + \
+    && find /webjea/scripts -type f -exec chmod 644 {} + \
+    && chown -R $APP_UID /webjea/logs
 VOLUME ["/webjea/scripts", "/webjea/logs"]
 
 ENV ASPNETCORE_URLS=http://+:8080 \

@@ -1,0 +1,6 @@
+# Build context filter for examples/Dockerfile (BuildKit reads <Dockerfile>.dockerignore
+# next to the Dockerfile). Only script folders are needed; keep .env secrets, logs and
+# certificates out of the context.
+*
+!scripts/
+!*/scripts/
