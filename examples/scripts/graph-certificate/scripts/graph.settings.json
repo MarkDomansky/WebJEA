@@ -1,0 +1,6 @@
+{
+    "TenantId": "<Directory (tenant) ID>",
+    "ClientId": "<Application (client) ID of the scripts' app registration>",
+    "CertificatePath": "/certs/graph-scripts.pfx",
+    "CertificateSubject": ""
+}

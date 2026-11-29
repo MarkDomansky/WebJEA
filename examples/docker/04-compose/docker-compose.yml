@@ -1,0 +1,58 @@
+# One WebJEA instance, run with Docker Compose. From this folder:
+#
+#   1. Copy .env.example to .env and fill in the Entra values (README.md).
+#   2. Put your webjea.json and scripts in ./scripts.
+#   3. docker compose up -d
+#
+# `up` builds a thin image FROM the published one (linux/amd64 + linux/arm64) with
+# ./scripts baked in (see ./Dockerfile): it deletes the demo scripts from
+# /webjea/scripts and copies in yours. pull_policy: build rebuilds on every `up`,
+# so re-run it after changing a script.
+#
+# Pin a release with WEBJEA_TAG in .env, e.g. WEBJEA_TAG=2100.0.0, or
+# WEBJEA_TAG=alpha / beta to follow a prerelease channel. To troubleshoot, append
+# -pwsh (e.g. WEBJEA_TAG=latest-pwsh), `docker compose up -d`, then
+# `docker compose exec webjea pwsh`. Docker Hub mirror: set build arg
+# WEBJEA_IMAGE=docker.io/markdomansky/webjea.
+#
+# Linux containers are Entra-only (Windows/AD sign-in needs a Windows host).
+name: webjea
+services:
+  webjea:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        WEBJEA_TAG: ${WEBJEA_TAG:-latest}
+        SCRIPTS: scripts        # source folder, relative to this file
+    image: webjea-local:latest
+    pull_policy: build
+    ports:
+      - "8080:8080"
+      # - "8443:8443"          # with the direct-TLS settings below
+    environment:
+      Authentication__Mode: Entra
+      AzureAd__Instance: https://login.microsoftonline.com/
+      AzureAd__TenantId: ${TENANT_ID}
+      AzureAd__ClientId: ${CLIENT_ID}
+      AzureAd__CallbackPath: /signin-oidc
+      # WebJEA's own credential for Microsoft Graph: a client secret, or (recommended)
+      # a certificate. For a certificate, replace ClientSecret with the three lines
+      # below and mount ./certs (docs/docker.md).
+      AzureAd__ClientSecret: ${WEBJEA_CLIENT_SECRET}
+      # AzureAd__ClientCredentials__0__SourceType: Path
+      # AzureAd__ClientCredentials__0__CertificateDiskPath: /certs/graph.pfx
+      # AzureAd__ClientCredentials__0__CertificatePassword: ${WEBJEA_GRAPH_PFX_PASSWORD}
+      # HTTPS served by the container itself (../02-https). Leave these off behind a
+      # TLS-terminating reverse proxy (../05-compose-nginx).
+      # ASPNETCORE_URLS: "https://+:8443;http://+:8080"
+      # Kestrel__Certificates__Default__Path: /https/webjea.pfx
+      # Kestrel__Certificates__Default__Password: ${WEBJEA_HTTPS_PFX_PASSWORD}
+    volumes:
+      # No ./scripts mount: the scripts are baked into the image (a bind mount would
+      # hide them). To edit scripts live instead, add
+      #   - ./scripts:/webjea/scripts:ro
+      - ./logs:/webjea/logs
+      # - ./certs:/certs:ro    # the Graph certificate above
+      # - ./https:/https:ro    # the HTTPS certificate above
+    restart: unless-stopped

@@ -14,7 +14,7 @@
 #
 # Scaling: to run N replicas of one instance, add `deploy: { replicas: N }` under that
 # service (Swarm) or `docker compose up --scale webjea-hr=3`. Session state is
-# in-memory per container, so the nginx upstreams below use ip_hash (sticky sessions)
+# in-memory per container, so the nginx upstreams use ip_hash (sticky sessions)
 # - required as soon as any instance has more than one replica.
 #
 # Host-based routing alternative: give each instance its own hostname
@@ -25,22 +25,25 @@
 # linux/arm64) with its own scripts folder baked in (see ./Dockerfile): the demo
 # scripts in /webjea/scripts are deleted and ./hr/scripts or ./finance/scripts is
 # copied in. pull_policy: build rebuilds on every `up`, so re-run it after changing
-# a script. To run with the default demo scripts instead, comment out the two
-# marked steps in ./Dockerfile.
+# a script.
 #
 # Pin a release with WEBJEA_TAG in .env, e.g. WEBJEA_TAG=2100.0.0, or
 # WEBJEA_TAG=alpha / beta to follow a prerelease channel. Docker Hub mirror: set
 # build arg WEBJEA_IMAGE=docker.io/markdomansky/webjea.
+name: webjea-subsites
 services:
   nginx:
-    image: nginx:alpine
+    image: nginx:stable-alpine
     ports:
-      - "8080:8080"            # terminate TLS here (add certs + listen 443 ssl) in production
+      - "443:443"
+      - "80:80"
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./certs:/etc/nginx/certs:ro
     depends_on:
       - webjea-hr
       - webjea-finance
+    restart: unless-stopped
 
   webjea-hr:
     build:

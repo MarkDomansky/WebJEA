@@ -18,7 +18,7 @@
        [x](Usage) and [x](Docker#configuration) - wiki links carry no .md.
        An unresolvable *.md link is a hard error, which is how a typo or a
        deleted page gets caught before it reaches the wiki.
-    3. Links out of docs\ (../readme.md, ../docker/examples/...) become
+    3. Links out of docs\ (../readme.md, ../examples/...) become
        absolute github.com/<repo>/blob|tree/<ref>/... URLs, since the wiki is
        a separate repository with no view of the code.
     4. A "generated - edit docs\ instead" banner is injected into every page,

@@ -1,0 +1,15 @@
+{
+    "$schema": "https://www.schemastore.org/webjea.json",
+    "Title": "WebJEA",
+    "DashboardHtml": "<b>Active Directory example</b>",
+    "BasePath": "/webjea/scripts",
+    "LogParameters": true,
+    "PermittedGroups": ["you@contoso.com"],
+    "Commands": [{
+        "Id": "aduser",
+        "DisplayName": "Look up a user (AD)",
+        "Synopsis": "Shows an Active Directory user's account details and groups, read over LDAPS.",
+        "PermittedGroups": ["you@contoso.com"],
+        "Script": "Get-ADUserInfo.ps1"
+    }]
+}

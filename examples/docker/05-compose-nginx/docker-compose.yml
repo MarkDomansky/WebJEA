@@ -1,0 +1,46 @@
+# One WebJEA instance behind nginx, which handles HTTPS. From this folder:
+#
+#   1. Put the certificate in ./certs (webjea.crt + webjea.key; README.md).
+#   2. Copy .env.example to .env and fill in the Entra values.
+#   3. Put your webjea.json and scripts in ./scripts.
+#   4. docker compose up -d
+#
+# WebJEA has no ports: only nginx can reach it, over the compose network. It
+# serves plain HTTP; the image sets ASPNETCORE_FORWARDEDHEADERS_ENABLED=true, so
+# it treats requests that nginx received over HTTPS as HTTPS.
+#
+# The webjea image is built FROM the published one with ./scripts baked in (see
+# ./Dockerfile), as in ../04-compose. Pin a release with WEBJEA_TAG in .env.
+name: webjea
+services:
+  nginx:
+    image: nginx:stable-alpine
+    ports:
+      - "443:443"
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    depends_on:
+      - webjea
+    restart: unless-stopped
+
+  webjea:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        WEBJEA_TAG: ${WEBJEA_TAG:-latest}
+        SCRIPTS: scripts
+    image: webjea-local:latest
+    pull_policy: build
+    environment:
+      Authentication__Mode: Entra
+      AzureAd__Instance: https://login.microsoftonline.com/
+      AzureAd__TenantId: ${TENANT_ID}
+      AzureAd__ClientId: ${CLIENT_ID}
+      AzureAd__ClientSecret: ${WEBJEA_CLIENT_SECRET}
+      AzureAd__CallbackPath: /signin-oidc
+    volumes:
+      - ./logs:/webjea/logs
+    restart: unless-stopped

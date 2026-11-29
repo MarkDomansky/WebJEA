@@ -1794,7 +1794,7 @@ This version of WebJEA runs as a self-hosted Windows service on Kestrel and no l
   - An existing WebJEA IIS site is NOT migrated automatically. See docs/deployment-migration.md
     for the manual steps (remove the old site/app pools or free the ports; scripts and logs are reused).
   - IIS sub-application installs are no longer supported on Windows. Run additional instances as
-    containers instead - see docs/docker.md and docker/examples/.
+    containers instead - see docs/docker.md and examples/docker/.
 If you have resolved the port conflicts, or accept the risk, re-run with -IgnoreExistingIIS to proceed.
 "@
             }

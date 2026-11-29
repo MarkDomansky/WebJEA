@@ -1,0 +1,5 @@
+{
+    "Server": "contoso.com",
+    "Port": 636,
+    "BaseDN": "DC=contoso,DC=com"
+}

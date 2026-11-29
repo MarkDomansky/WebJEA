@@ -45,6 +45,8 @@ Authorization via `PermittedGroups` in your `webjea.json` works exactly as befor
 
 Scripts receive the username in familiar **`DOMAIN\user`** format (e.g., `CONTOSO\alice`). Audit logs use the same format.
 
+Using a parameter of $WebJEAUserName is still supported and won't be exposed to users but the parameter will be included during execution.  The authenticated user is now always exposed through $ENV:WebJEAUserName as well.  This also applies to $ENV:WebJEAHostname.
+
 ## Related
 
 - [Entra ID mode](entra.md) for cloud deployments

@@ -1,0 +1,41 @@
+# WebJEA with scripts that read Active Directory over LDAPS. From this folder:
+#
+#   1. Put your domain's root CA certificate in ./ca and fill in
+#      scripts/ad.settings.json (README.md).
+#   2. Copy .env.example to .env and fill it in.
+#   3. docker compose up -d
+#
+# The image adds the native LDAP client and your CA, and bakes in ./scripts (see
+# ./Dockerfile). The container must be able to resolve and reach the domain
+# controllers on port 636. Plain HTTP on localhost keeps the example short; for
+# HTTPS, see ../../docker/02-https or ../../docker/05-compose-nginx.
+name: webjea-ad
+services:
+  webjea:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        WEBJEA_TAG: ${WEBJEA_TAG:-latest}
+    image: webjea-ad:latest
+    pull_policy: build
+    ports:
+      - "8080:8080"
+    # If Docker's DNS can't resolve your AD domain, point the container at the
+    # domain's DNS servers:
+    # dns:
+    #   - 10.0.0.10
+    environment:
+      # WebJEA's own sign-in registration.
+      Authentication__Mode: Entra
+      AzureAd__Instance: https://login.microsoftonline.com/
+      AzureAd__TenantId: ${TENANT_ID}
+      AzureAd__ClientId: ${CLIENT_ID}
+      AzureAd__ClientSecret: ${WEBJEA_CLIENT_SECRET}
+      AzureAd__CallbackPath: /signin-oidc
+      # The account scripts/Connect-Ldap.ps1 binds as.
+      AD_USERNAME: ${AD_USERNAME}
+      AD_PASSWORD: ${AD_PASSWORD}
+    volumes:
+      - ./logs:/webjea/logs
+    restart: unless-stopped
