@@ -1,6 +1,6 @@
 # Running WebJEA in Docker
 
-WebJEA publishes prebuilt Linux container images with every release, and ships the Docker configuration to build them yourself under [docker/](../docker/). The PowerShell 7 engine is embedded in the app — but remember that scripts run **inside the container**: only the modules and network access available there are usable.
+WebJEA publishes prebuilt Linux container images with every release, and ships the Docker configuration to build them yourself under [docker/](../docker/). Working setups to copy, from a single `docker run` to several instances behind nginx, are in [examples/](../examples/). The PowerShell 7 engine is embedded in the app — but remember that scripts run **inside the container**: only the modules and network access available there are usable.
 
 - **Image:** `ghcr.io/markdomansky/webjea` (primary), mirrored to Docker Hub as `markdomansky/webjea`
 - **Variants:** minimal, and `-pwsh` (adds interactive PowerShell for troubleshooting; see [Troubleshooting](#troubleshooting))
@@ -68,25 +68,23 @@ If using a compose `.env` file, store the secret or PFX password securely (not i
 
 ## Quick start
 
-1. Copy [docker/examples/docker-compose.single.yml](../docker/examples/docker-compose.single.yml) into an empty folder as `docker-compose.yml`, together with [docker/examples/Dockerfile](../docker/examples/Dockerfile) and [Dockerfile.dockerignore](../docker/examples/Dockerfile.dockerignore), and create the content folders next to them:
+The [examples](../examples/) are complete setups to copy. Each one adds one thing to the one before:
 
-   ```bash
-   mkdir -p scripts logs
-   # copy your webjea.json and .ps1 scripts into ./scripts
-   ```
+| Example | What it adds |
+| --- | --- |
+| [01-run-env-file](../examples/docker/01-run-env-file/) | `docker run` with an `.env` file and the starter scripts, on `http://localhost` |
+| [02-https](../examples/docker/02-https/) | HTTPS from the container, with a PFX certificate |
+| [03-own-scripts](../examples/docker/03-own-scripts/) | Your own `webjea.json` and scripts, bind-mounted or built into an image |
+| [04-compose](../examples/docker/04-compose/) | The same container in a `docker-compose.yml` |
+| [05-compose-nginx](../examples/docker/05-compose-nginx/) | nginx in front, handling HTTPS |
+| [06-compose-nginx-subsites](../examples/docker/06-compose-nginx-subsites/) | Several instances behind one nginx, routed by path |
 
-   In `scripts/webjea.json`, set `"BasePath": "/webjea/scripts"` and use Entra group object IDs, app role values, or UPNs in `PermittedGroups` (see [entra.md](entra.md#authorizing-users)). To try WebJEA with the demo scripts first, skip this and comment out the two marked steps in the Dockerfile instead (see [Your scripts in the image](#your-scripts-in-the-image)).
+To run your own scripts with Docker Compose, start from [04-compose](../examples/docker/04-compose/):
 
-2. Create a `.env` file next to it with your Entra values and the image tag (Entra ID is required; for Windows/AD authentication see [Installation.md](Installation.md)). Keep this file out of version control:
-
-   ```bash
-   WEBJEA_TAG=2100.1.0          # or alpha / beta for a prerelease channel
-   TENANT_ID=<Directory (tenant) ID>
-   CLIENT_ID=<Application (client) ID>
-   WEBJEA_CLIENT_SECRET=<client secret>
-   ```
-
-3. Build and run:
+1. Copy the folder. It has a `docker-compose.yml`, a `Dockerfile` that builds your scripts into the image, and a sample `scripts/` folder.
+2. Put your `webjea.json` and `.ps1` scripts in `scripts/`. In `webjea.json`, set `"BasePath": "/webjea/scripts"` and use Entra group object IDs, app role values, or UPNs in `PermittedGroups` (see [entra.md](entra.md#authorizing-users)).
+3. Copy `.env.example` to `.env` and fill in your Entra values and the image tag (Entra ID is required; for Windows/AD authentication see [Installation.md](Installation.md)). Keep this file out of version control.
+4. Build and run:
 
    ```bash
    docker compose up -d
@@ -96,14 +94,14 @@ If using a compose `.env` file, store the secret or PFX password securely (not i
 
 ### Your scripts in the image
 
-The example compose files don't mount your scripts. Instead, each one builds [docker/examples/Dockerfile](../docker/examples/Dockerfile), which starts `FROM` the published image and then:
+The example compose files don't mount your scripts. Instead, each one builds the `Dockerfile` next to it (for example [04-compose/Dockerfile](../examples/docker/04-compose/Dockerfile)), which starts `FROM` the published image and then:
 
 1. deletes everything in `/webjea/scripts` (the demo scripts), and
 2. copies in the source folder named by the `SCRIPTS` build arg (`./scripts`, or `./hr/scripts` and `./finance/scripts` in the sub-sites example).
 
 Comment out those two steps to run the container with the default demo scripts instead. The copied files are set to root-owned and world-readable, like the published image. `pull_policy: build` makes every `docker compose up` rebuild, so script changes take effect on the next `up`. Add `--pull` (`docker compose build --pull`) to refresh the base image for the same tag.
 
-Baking the scripts in means a running container can't drift from what you built, and the same image runs anywhere. If you'd rather edit scripts live on the host, remove the two steps and bind-mount the folder instead (`- ./scripts:/webjea/scripts:ro` under `volumes:`).
+Baking the scripts in means a running container can't drift from what you built, and the same image runs anywhere. If you'd rather edit scripts live on the host, remove the two steps and bind-mount the folder instead (`- ./scripts:/webjea/scripts:ro` under `volumes:`). [03-own-scripts](../examples/docker/03-own-scripts/) shows both ways.
 
 ### Starter scripts
 
@@ -141,7 +139,7 @@ Any signed-in user can open the overview page, so you can check sign-in before y
 
 ### Building from source
 
-Every compose file under [docker/](../docker/) pulls the published image. To build the image yourself instead (e.g. to test local changes), run this from the repository root:
+Every example under [examples/](../examples/) builds on the published image. To build the image yourself instead (e.g. to test local changes), run this from the repository root:
 
 ```bash
 docker build -f docker/Dockerfile -t webjea .
@@ -153,7 +151,7 @@ For contributors, [Test/Integration/docker/Start-IntegrationContainer.ps1](../Te
 
 ## Multiple instances (sub-sites) and scaling
 
-Containers replace the old IIS sub-application installs: instead of installing several credentialed instances into subfolders of one site, run **one container per instance** behind a reverse proxy. See [docker/examples/docker-compose.single.yml](../docker/examples/docker-compose.single.yml) for a single instance, and [docker/examples/docker-compose.subsites.yml](../docker/examples/docker-compose.subsites.yml) (with [docker/examples/nginx.conf](../docker/examples/nginx.conf)) for several instances behind one path-routed proxy.
+Containers replace the old IIS sub-application installs: instead of installing several credentialed instances into subfolders of one site, run **one container per instance** behind a reverse proxy. See [05-compose-nginx](../examples/docker/05-compose-nginx/) for a single instance behind a proxy, and [06-compose-nginx-subsites](../examples/docker/06-compose-nginx-subsites/) for several instances behind one path-routed proxy.
 
 ### Path routing vs. host routing
 
@@ -177,9 +175,18 @@ Anything in `appsettings.json` can be overridden with environment variables usin
 - `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` — honor `X-Forwarded-Proto`/`-For` from a reverse proxy (Entra sign-in redirects require this).
 - `Authentication__Mode=Entra`.
 
+## PowerShell modules and other systems
+
+Scripts run inside the container, so a module a script imports has to be in the image. The published image adds none beyond what ships with PowerShell. Build them into your own image instead: the image has no `pwsh` to install them with, so download them in the .NET SDK image with `Save-PSResource` and copy them to `/usr/local/share/powershell/Modules`, which is on the module path of WebJEA's PowerShell engine. The [graph-certificate](../examples/scripts/graph-certificate/) example's `Dockerfile` does this.
+
+Two examples show scripts that sign in to other systems and run unchanged on Windows and in a container:
+
+- **Microsoft Graph** ([graph-certificate](../examples/scripts/graph-certificate/)): app-only, with a certificate from the Windows store or a PFX file. The Graph module keeps one connection for the whole WebJEA process, shared by every script run, so connect at the start of each script and use one app registration per instance.
+- **Active Directory** ([active-directory](../examples/scripts/active-directory/)): the ActiveDirectory module doesn't exist on Linux, so the scripts use LDAPS through `System.DirectoryServices.Protocols`. The image needs the OpenLDAP client library and your domain's root CA, both added by that example's `Dockerfile`.
+
 ## TLS
 
-The recommended setup is a TLS-terminating reverse proxy (nginx, Traefik, YARP, an ingress controller) in front of the container, forwarding to port 8080. The proxy handles the 80→443 redirect in that case.
+The recommended setup is a TLS-terminating reverse proxy (nginx, Traefik, YARP, an ingress controller) in front of the container, forwarding to port 8080. The proxy handles the 80→443 redirect in that case. [05-compose-nginx](../examples/docker/05-compose-nginx/) is a working nginx setup, and its README lists what any proxy must forward and allow.
 
 If you expose the container directly and terminate TLS in Kestrel, configure it through standard Kestrel configuration. WebJEA has no listener or certificate settings of its own (the Windows service uses the same native `Kestrel:Endpoints` configuration, written by `Deploy.ps1` — its `CertPath` mode is this same PFX-file setup). Kestrel reloads the PFX when the file changes, so a renewed certificate written to the mounted path is picked up without restarting the container. Use `ASPNETCORE_URLS` plus `Kestrel__Certificates__Default__*`:
 
@@ -192,11 +199,11 @@ volumes:
   - ./certs:/https:ro
 ```
 
-With an `https` URL bound like this, WebJEA redirects plain-HTTP requests to it automatically (HTTP 308). The redirect middleware discovers the HTTPS port from the bound address, or from `ASPNETCORE_HTTPS_PORT` if the published port differs. With only `http://+:8080` bound (the default), nothing is redirected. Behind a TLS-terminating proxy, `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` (set in the image) makes proxied requests count as HTTPS, so the proxy remains the recommended setup.
+[02-https](../examples/docker/02-https/) is this setup as a `docker run` command. With an `https` URL bound like this, WebJEA redirects plain-HTTP requests to it automatically (HTTP 308). The redirect middleware discovers the HTTPS port from the bound address, or from `ASPNETCORE_HTTPS_PORT` if the published port differs. With only `http://+:8080` bound (the default), nothing is redirected. Behind a TLS-terminating proxy, `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` (set in the image) makes proxied requests count as HTTPS, so the proxy remains the recommended setup.
 
 ## Troubleshooting
 
-The minimal image has no interactive shell for PowerShell. To get one, switch to the `-pwsh` variant of the same release, which is the same image plus `pwsh`. With any of the compose files under `docker/`, append `-pwsh` to the tag in `.env` (e.g. `WEBJEA_TAG=2100.1.0-pwsh`) and run `docker compose up -d`.
+The minimal image has no interactive shell for PowerShell. To get one, switch to the `-pwsh` variant of the same release, which is the same image plus `pwsh`. With any of the example compose files, append `-pwsh` to the tag in `.env` (e.g. `WEBJEA_TAG=2100.1.0-pwsh`) and run `docker compose up -d`.
 
 If you build from source, build the `pwsh` target instead: `docker build -f docker/Dockerfile --target pwsh -t webjea:latest-pwsh .`. The integration compose file already builds this target.
 

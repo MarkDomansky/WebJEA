@@ -1,0 +1,36 @@
+# WebJEA with scripts that call Microsoft Graph using a certificate. From this folder:
+#
+#   1. Put the scripts' certificate in ./certs/graph-scripts.pfx and fill in
+#      scripts/graph.settings.json (README.md).
+#   2. Copy .env.example to .env and fill it in.
+#   3. docker compose up -d
+#
+# The image adds the Graph PowerShell modules and bakes in ./scripts (see
+# ./Dockerfile). Plain HTTP on localhost keeps the example short; for HTTPS, see
+# ../../docker/02-https or ../../docker/05-compose-nginx.
+name: webjea-graph
+services:
+  webjea:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        WEBJEA_TAG: ${WEBJEA_TAG:-latest}
+    image: webjea-graph:latest
+    pull_policy: build
+    ports:
+      - "8080:8080"
+    environment:
+      # WebJEA's own sign-in registration.
+      Authentication__Mode: Entra
+      AzureAd__Instance: https://login.microsoftonline.com/
+      AzureAd__TenantId: ${TENANT_ID}
+      AzureAd__ClientId: ${CLIENT_ID}
+      AzureAd__ClientSecret: ${WEBJEA_CLIENT_SECRET}
+      AzureAd__CallbackPath: /signin-oidc
+      # Password of certs/graph-scripts.pfx, read by scripts/Connect-Graph.ps1.
+      GRAPH_CERT_PASSWORD: ${GRAPH_CERT_PASSWORD}
+    volumes:
+      - ./certs:/certs:ro
+      - ./logs:/webjea/logs
+    restart: unless-stopped

@@ -1,0 +1,15 @@
+{
+    "$schema": "https://www.schemastore.org/webjea.json",
+    "Title": "WebJEA",
+    "DashboardHtml": "<b>Microsoft Graph example</b>",
+    "BasePath": "/webjea/scripts",
+    "LogParameters": true,
+    "PermittedGroups": ["you@contoso.com"],
+    "Commands": [{
+        "Id": "graphuser",
+        "DisplayName": "Look up a user (Graph)",
+        "Synopsis": "Shows a user's Entra ID account details, read from Microsoft Graph with a certificate.",
+        "PermittedGroups": ["you@contoso.com"],
+        "Script": "Get-GraphUser.ps1"
+    }]
+}

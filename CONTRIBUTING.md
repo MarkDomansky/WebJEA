@@ -66,7 +66,7 @@ What the renderer does to each file (details in the script's comment header):
 
 - `docs/README.md` becomes `Home.md`; other file names become wiki page titles, with readable names for the lowercase ones supplied by `$PageNameOverrides` in the script. **Adding a docs file with a lowercase or unclear name means adding an entry there**, otherwise it publishes as e.g. "Powershell7".
 - Links between docs lose their `.md` (`[x](Usage.md)` → `[x](Usage)`), anchors preserved. A `*.md` link that resolves to no docs file **fails the workflow** - that is the guard against typos and stale links.
-- Links reaching outside `docs/` (`../readme.md`, `../docker/examples/…`) become absolute `github.com` URLs on `master`, since the wiki cannot see the code.
+- Links reaching outside `docs/` (`../readme.md`, `../examples/…`) become absolute `github.com` URLs on `master`, since the wiki cannot see the code.
 - Every page gets a "this page is generated" banner, plus a `_Sidebar.md` built from the headings and links in `docs/README.md` and a `_Footer.md`.
 
 Preview the output before pushing - this renders to a temp folder and changes nothing:

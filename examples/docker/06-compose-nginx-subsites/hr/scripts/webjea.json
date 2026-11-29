@@ -1,0 +1,15 @@
+{
+    "$schema": "https://www.schemastore.org/webjea.json",
+    "Title": "WebJEA HR",
+    "DashboardHtml": "<b>The HR instance, with its own scripts.</b>",
+    "BasePath": "/webjea/scripts",
+    "LogParameters": true,
+    "PermittedGroups": ["you@contoso.com"],
+    "Commands": [{
+        "Id": "greeting",
+        "DisplayName": "Greeting",
+        "Synopsis": "A first script: it takes one parameter and shows who ran it.",
+        "PermittedGroups": ["you@contoso.com"],
+        "Script": "Get-Greeting.ps1"
+    }]
+}

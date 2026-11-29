@@ -107,3 +107,12 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: false
           cache-from: type=gha,scope=docker-test
+      # The examples are copied by hand, so a typo in one would only surface for
+      # whoever copies it. Parse each compose file (unset ${...} values only warn).
+      - name: Validate example compose files
+        if: steps.check.outputs.present == 'true'
+        run: |
+          for f in examples/*/*/docker-compose.yml; do
+            echo "$f"
+            docker compose -f "$f" config --quiet
+          done

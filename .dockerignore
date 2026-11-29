@@ -11,6 +11,7 @@ node_modules/
 Test/
 docs/
 docker/
+examples/
 # Only the starter scripts are needed (baked into /webjea/scripts); Deploy.ps1
 # and the settings template are Windows-install files.
 ReleaseFiles/*

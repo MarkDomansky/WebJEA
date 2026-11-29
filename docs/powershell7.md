@@ -20,4 +20,4 @@ WebJEA now hosts **PowerShell 7.6** in-process (via `Microsoft.PowerShell.SDK`) 
 
 ## Linux note
 
-When hosting WebJEA in a Linux container (Entra authentication mode), scripts run under `pwsh` on Linux: no Windows-specific modules (ActiveDirectory, IIS, ScheduledTasks, ...), and paths/permissions follow Linux conventions. See [authentication.md](authentication.md).
+When hosting WebJEA in a Linux container (Entra authentication mode), scripts run under `pwsh` on Linux: no Windows-specific modules (ActiveDirectory, IIS, ScheduledTasks, ...), and paths/permissions follow Linux conventions. See [authentication.md](authentication.md). Modules your scripts need must be built into the image ([PowerShell modules and other systems](docker.md#powershell-modules-and-other-systems)). To reach Active Directory from a container, use LDAPS directly, as the [active-directory](../examples/scripts/active-directory/) example does.
