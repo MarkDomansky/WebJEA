@@ -58,9 +58,12 @@ RUN --mount=type=secret,id=AWS_KEY,env=AWS_KEY \
     && if [ -n "$generated" ]; then rm WebJEA/Telemetry/AwsSecrets.cs; fi
 
 # Starter webjea.json and demo scripts (the same ones the release zip ships),
-# with BasePath rewritten from the Windows default to the container's scripts
-# folder. Only that value is replaced, so the file keeps its formatting; the
-# build fails if BasePath is missing or the result is not the expected JSON.
+# with the Windows defaults rewritten for the container: BasePath points at the
+# container's scripts folder, the global PermittedGroups becomes WebJEA.Admins
+# (an Entra group display name or app role value; .\Administrators matches no
+# Entra user), and the overview command is open to any signed-in user (*).
+# Only those values are replaced, so the file keeps its formatting; the build
+# fails if one is missing or the result is not the expected JSON.
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS scripts
 WORKDIR /scripts
 COPY ReleaseFiles/scripts/ ./
@@ -68,12 +71,21 @@ RUN pwsh -NoLogo -NoProfile -Command ' \
         $ErrorActionPreference = "Stop"; \
         $target = "/webjea/scripts"; \
         $raw = Get-Content webjea.json -Raw; \
-        $pattern = "(""BasePath""\s*:\s*)""[^""]*"""; \
-        if ($raw -notmatch $pattern) { throw "webjea.json has no BasePath to rewrite" }; \
-        $raw = ([regex]$pattern).Replace($raw, { param($m) $m.Groups[1].Value + """$target""" }, 1); \
-        if ((ConvertFrom-Json $raw).BasePath -ne $target) { throw "BasePath rewrite failed" }; \
+        function Set-JsonValue([string]$Text, [string]$Name, [string]$Value, [int]$Start = 0) { \
+            $m = [regex]::new("(""$Name""\s*:\s*)(\[[^\]]*\]|""[^""]*"")").Match($Text, $Start); \
+            if (-not $m.Success) { throw "webjea.json has no $Name to rewrite" }; \
+            $Text.Substring(0, $m.Index) + $m.Groups[1].Value + $Value + $Text.Substring($m.Index + $m.Length) \
+        }; \
+        $raw = Set-JsonValue $raw "BasePath" """$target"""; \
+        $raw = Set-JsonValue $raw "PermittedGroups" "[""WebJEA.Admins""]"; \
+        $overview = [regex]::Match($raw, """Id""\s*:\s*""overview"""); \
+        if (-not $overview.Success) { throw "webjea.json has no overview command" }; \
+        $raw = Set-JsonValue $raw "PermittedGroups" "[""*""]" $overview.Index; \
+        $cfg = ConvertFrom-Json $raw; \
+        $cmd = $cfg.Commands | Where-Object Id -eq "overview"; \
+        if ($cfg.BasePath -ne $target -or "$($cfg.PermittedGroups)" -ne "WebJEA.Admins" -or "$($cmd.PermittedGroups)" -ne "*") { throw "webjea.json rewrite failed" }; \
         Set-Content webjea.json $raw -NoNewline; \
-        Write-Host "webjea.json BasePath -> $target"'
+        Write-Host "webjea.json BasePath -> $target, PermittedGroups -> WebJEA.Admins, overview -> *"'
 
 # Source of the troubleshooting pwsh. Deliberately the TARGET platform's SDK
 # (unlike `build`): pwsh's launcher is a native executable, so it must match

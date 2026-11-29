@@ -107,7 +107,7 @@ Baking the scripts in means a running container can't drift from what you built,
 
 ### Starter scripts
 
-The image includes the same starter `webjea.json`, `overview.ps1` and `validate.ps1` as the release zip, already at `/webjea/scripts`, with `BasePath` set to `/webjea/scripts`. What you see depends on how the folder is mounted:
+The image includes the same starter `webjea.json`, `overview.ps1` and `validate.ps1` as the release zip, already at `/webjea/scripts`, adjusted for the container (see [Starter permissions](#starter-permissions)). What you see depends on how the folder is mounted:
 
 | Mount | `/webjea/scripts` contains |
 | --- | --- |
@@ -127,7 +127,17 @@ docker rm webjea-tmp
 
 In the image, `/webjea/scripts` is owned by root and world-readable (directories 755, files 644). The app runs as the non-root `app` user and only reads it, so a compromised app process can't rewrite the scripts it runs. With a bind mount the host folder's permissions apply instead: the `app` user (UID 1654) needs read access, and shouldn't have write access.
 
-The starter `webjea.json` still has `PermittedGroups` set to `.\Administrators`, which no Entra user matches, so you sign in but see no commands until you change it (see [entra.md](entra.md#authorizing-users)).
+#### Starter permissions
+
+The image's `webjea.json` differs from the release zip's in three values. The zip's Windows defaults (`c:\scripts`, `.\Administrators`) mean nothing in a container:
+
+| Setting | Release zip | Image |
+| --- | --- | --- |
+| `BasePath` | `c:\scripts` | `/webjea/scripts` |
+| Global `PermittedGroups` | `.\Administrators` | `WebJEA.Admins` |
+| `overview` command `PermittedGroups` | `.\Administrators` | `*` (any signed-in user) |
+
+Any signed-in user can open the overview page, so you can check sign-in before you set up any groups. Members of `WebJEA.Admins` get every command. `WebJEA.Admins` can be the display name of an Entra group or an [app role](entra-advanced.md#app-roles) value. To use a group object ID instead, replace the entry (see [entra.md](entra.md#authorizing-users)).
 
 ### Building from source
 
