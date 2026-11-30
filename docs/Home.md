@@ -12,7 +12,7 @@ WebJEA dynamically builds web forms for any PowerShell script — parsing the sc
 
 System Requirements and Installation depend on the deployment method you choose and features you need.
 
-* Limitations documented in [PowerShell 7](Powershell7.md) may guide chosen your deployment.
+* Limitations documented in [PowerShell 7](Powershell7.md) may guide your deployment.
 * Description of [Authentication Methods](Authentication.md) and impacts
 
 | Authentication | Platform | Requirements | Installation |

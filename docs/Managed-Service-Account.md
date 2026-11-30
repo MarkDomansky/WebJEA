@@ -2,7 +2,7 @@
 
 Group Managed Service Accounts provide significant benefits over *traditional* user object-based service accounts.
 
-* No password to manage (AD manages the paassword and rotates is on the computer account rotation schedule)
+* No password to manage (AD manages the password and rotates it on the computer account rotation schedule)
 * A gMSA can only log into designated computers.  This does not prevent accessing other systems in the domain.
 
 ## Creating a gMSA
