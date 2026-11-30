@@ -38,7 +38,7 @@ services:
       AzureAd__CallbackPath: /signin-oidc
       # WebJEA's own credential for Microsoft Graph: a client secret, or (recommended)
       # a certificate. For a certificate, replace ClientSecret with the three lines
-      # below and mount ./certs (docs/docker.md).
+      # below and mount ./certs (docs/Docker-Installation.md).
       AzureAd__ClientSecret: ${WEBJEA_CLIENT_SECRET}
       # AzureAd__ClientCredentials__0__SourceType: Path
       # AzureAd__ClientCredentials__0__CertificateDiskPath: /certs/graph.pfx

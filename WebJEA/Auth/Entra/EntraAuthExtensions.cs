@@ -212,7 +212,7 @@ public static class EntraAuthExtensions
         {
             dlog.Warn("Entra: Authentication:Entra:EnableGraph is true but no client credential is configured " +
                       "(AzureAd:ClientCredentials certificate or AzureAd:ClientSecret). Sign-in and Graph lookups will fail; " +
-                      "configure one (see docs/entra-appreg.md) or set EnableGraph to false.");
+                      "configure one (see docs/Entra-appreg.md) or set EnableGraph to false.");
             return;
         }
 

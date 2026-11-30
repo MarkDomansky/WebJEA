@@ -41,4 +41,8 @@ Browse to `https://localhost/hr/` and `https://localhost/finance/`.
 
 ## More than one replica
 
-WebJEA keeps session state in memory in each container. To run several replicas of one instance (`docker compose up -d --scale webjea-hr=3`), the proxy must keep each user on the same replica. The `upstream` blocks use `ip_hash` for that. See [Scaling replicas](../../../docs/docker.md#scaling-replicas).
+WebJEA keeps session state in memory in each container. To run several replicas of one instance (`docker compose up -d --scale webjea-hr=3`), the proxy must keep each user on the same replica. The `upstream` blocks use `ip_hash` for that. See [Scaling replicas](../../../docs/Docker-Installation.md#scaling-replicas).
+
+## Next
+
+[07-powershell-modules](../07-powershell-modules/) goes back to the single container from 04 and adds PowerShell modules to its image.

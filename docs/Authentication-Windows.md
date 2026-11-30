@@ -10,7 +10,7 @@ Windows mode uses Kerberos or NTLM to authenticate users, with group membership 
 
 ## Windows service (Kestrel)
 
-WebJEA installs as a self-hosted Windows service running on Kestrel — IIS is not used. See [deployment-migration.md](deployment-migration.md#windows-deployps1-windows-service) if you're upgrading an existing IIS install.
+WebJEA installs as a self-hosted Windows service running on Kestrel — IIS is not used. See [Migration.md](Migration.md#windows-deployps1-windows-service) if you're upgrading an existing IIS install.
 
 Negotiate authentication (Kerberos/NTLM) is automatically active when `Authentication:Mode` is `Windows` — there is no IIS Windows Authentication feature to enable. The service account must have **read** permissions on your AD to resolve groups (via `GroupPrincipal` and `UserPrincipal` lookups). This is the same credential requirement as the classic WebForms deployment.
 
@@ -49,5 +49,5 @@ Using a parameter of $WebJEAUserName is still supported and won't be exposed to 
 
 ## Related
 
-- [Entra ID mode](entra.md) for cloud deployments
-- [Development auto-login](dev.md) for local testing
+- [Entra ID mode](Authentication-Entra.md) for Entra Authentication
+- [Development auto-login](Dev.md) for local testing

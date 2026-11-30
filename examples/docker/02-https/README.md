@@ -47,7 +47,7 @@ To serve on the standard port instead, publish `-p 443:8443` and set `ASPNETCORE
 
 ## Renewing the certificate
 
-Replace `certs/webjea.pfx` with the new file. Kestrel watches the file and starts using the new certificate without a restart. See [TLS](../../../docs/docker.md#tls) for the details.
+Replace `certs/webjea.pfx` with the new file. Kestrel watches the file and starts using the new certificate without a restart. See [TLS](../../../docs/Docker-Installation.md#tls) for the details.
 
 ## Next
 

@@ -358,7 +358,7 @@ Task PrepareCertificate -Depends GetCredential, StageDeployment -PreCondition { 
     # mode Deployment.CertMode asks for:
     #   Store (default) - one in LocalMachine\My matching CertSubject, unless one exists.
     #   File            - a fresh PFX at CertPath, in a folder locked down the way
-    #                     docs/Certificate-Renewal.md describes, with a random password
+    #                     docs/Certificates.md describes, with a random password
     #                     that RunDeployScript passes as -CertPassword.
     #   None            - leave the certificate to whoever set up the VM.
     # Self-signed, so Deploy.ps1 warns that it is untrusted - which is expected here.

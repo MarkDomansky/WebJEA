@@ -1,18 +1,21 @@
 # Running WebJEA in Docker
 
-WebJEA publishes prebuilt Linux container images with every release, and ships the Docker configuration to build them yourself under [docker/](../docker/). Working setups to copy, from a single `docker run` to several instances behind nginx, are in [examples/](../examples/). The PowerShell 7 engine is embedded in the app — but remember that scripts run **inside the container**: only the modules and network access available there are usable.
+WebJEA publishes prebuilt Linux container images with every release, and ships the Docker configuration to build them yourself under [docker/](../docker/). Working setups to copy, from a single `docker run` to several instances behind nginx, are in [examples/](../examples/).
 
-- **Image:** `ghcr.io/markdomansky/webjea` (primary), mirrored to Docker Hub as `markdomansky/webjea`
-- **Variants:** minimal, and `-pwsh` (adds interactive PowerShell for troubleshooting; see [Troubleshooting](#troubleshooting))
-- **Platforms:** `linux/amd64` and `linux/arm64`. There are no Windows container images — on Windows hosts, install the release zip ([Installation.md](Installation.md)).
-- **Base image:** `mcr.microsoft.com/dotnet/aspnet:10.0`
-- **Authentication:** Entra ID only
-- **Scripts volume:** `/webjea/scripts`, which ships with the starter `webjea.json` and demo scripts (see [Starter scripts](#starter-scripts))
-- **Logs volume:** `/webjea/logs`
+Check the [Docker Requirements](Docker-Requirements.md) first. They cover the container host, network access, CPU, memory, disk space and folder permissions.
+
+## Have ready
+
+* [ ] A container host that meets the [requirements](Docker-Requirements.md#container-host)
+* [ ] The host name users will browse to (or `localhost` for testing)
+* [ ] A [certificate](Docker-Requirements.md#certificate) for that host name (not needed for `http://localhost`)
+* [ ] An [Entra App Registration](Entra-appreg.md), with a client certificate or secret
+* [ ] Any [PowerShell modules](#powershell-modules-and-other-systems) your scripts need
+* [ ] A working knowledge of JSON
 
 ## Images and tags
 
-Every release pushes the same tags to both registries:
+The image is `ghcr.io/markdomansky/webjea`, mirrored to Docker Hub as `markdomansky/webjea`. It comes in two variants: minimal, and `-pwsh`, which adds interactive PowerShell for [troubleshooting](#troubleshooting). Every release pushes the same tags to both registries:
 
 | Release | Minimal image | Troubleshooting image |
 | --- | --- | --- |
@@ -32,7 +35,7 @@ docker pull markdomansky/webjea:latest          # Docker Hub mirror, identical i
 
 ## Entra ID app registration setup
 
-The container uses Entra ID, which requires an app registration in your Entra ID tenant. Follow the step-by-step walkthrough in [Entra App Registration](entra-appreg.md) (create the registration, enable ID tokens, add the groups claim, add a client credential and grant Graph permission), then map the values you collected to environment variables.
+The container uses Entra ID, which requires an app registration in your Entra ID tenant. Follow the step-by-step walkthrough in [Entra App Registration](Entra-appreg.md) (create the registration, enable ID tokens, add the groups claim, add a client credential and grant Graph permission), then map the values you collected to environment variables.
 
 In your `docker-compose.yml` or `.env` file, set:
 
@@ -43,7 +46,7 @@ AzureAd__ClientId=<Application (client) ID from step 1>
 Authentication__Mode=Entra
 ```
 
-Then add **one** client credential from [Step 4](entra-appreg.md#step-4-add-a-client-credential).
+Then add **one** client credential from [Step 4](Entra-appreg.md#step-4-add-a-client-credential).
 
 **Certificate (recommended):** mount the PFX file read-only and point WebJEA at it:
 
@@ -56,7 +59,7 @@ volumes:
   - ./certs:/certs:ro
 ```
 
-The container runs as the non-root `app` user, so the file must be readable by it (e.g. `chmod 644 certs/graph.pfx`, protected by its password). If your secret store can only inject environment variables, use `SourceType: Base64Encoded` with `AzureAd__ClientCredentials__0__Base64EncodedValue` set to the Base64 of the whole `.pfx` (plus `CertificatePassword` as above), and no volume.
+The container's `app` user must be able to read the file (e.g. `chmod 644 certs/graph.pfx`, protected by its password); see [Folder permissions](Docker-Requirements.md#folder-permissions). If your secret store can only inject environment variables, use `SourceType: Base64Encoded` with `AzureAd__ClientCredentials__0__Base64EncodedValue` set to the Base64 of the whole `.pfx` (plus `CertificatePassword` as above), and no volume.
 
 **Client secret:**
 
@@ -68,7 +71,7 @@ If using a compose `.env` file, store the secret or PFX password securely (not i
 
 ## Quick start
 
-The [examples](../examples/) are complete setups to copy. Each one adds one thing to the one before:
+The [examples](../examples/) are complete setups to copy. 01 to 06 each add one thing to the one before; 07 and 08 each add one thing to 04:
 
 | Example | What it adds |
 | --- | --- |
@@ -78,13 +81,16 @@ The [examples](../examples/) are complete setups to copy. Each one adds one thin
 | [04-compose](../examples/docker/04-compose/) | The same container in a `docker-compose.yml` |
 | [05-compose-nginx](../examples/docker/05-compose-nginx/) | nginx in front, handling HTTPS |
 | [06-compose-nginx-subsites](../examples/docker/06-compose-nginx-subsites/) | Several instances behind one nginx, routed by path |
+| [07-powershell-modules](../examples/docker/07-powershell-modules/) | PowerShell modules built into the image |
+| [08-ssh-remoting](../examples/docker/08-ssh-remoting/) | PowerShell remoting to other servers, over SSH |
 
 To run your own scripts with Docker Compose, start from [04-compose](../examples/docker/04-compose/):
 
 1. Copy the folder. It has a `docker-compose.yml`, a `Dockerfile` that builds your scripts into the image, and a sample `scripts/` folder.
-2. Put your `webjea.json` and `.ps1` scripts in `scripts/`. In `webjea.json`, set `"BasePath": "/webjea/scripts"` and use Entra group object IDs, app role values, or UPNs in `PermittedGroups` (see [entra.md](entra.md#authorizing-users)).
-3. Copy `.env.example` to `.env` and fill in your Entra values and the image tag (Entra ID is required; for Windows/AD authentication see [Installation.md](Installation.md)). Keep this file out of version control.
-4. Build and run:
+2. Put your `webjea.json` and `.ps1` scripts in `scripts/`. In `webjea.json`, set `"BasePath": "/webjea/scripts"` and use Entra group object IDs, app role values, or UPNs in `PermittedGroups` (see [Authentication-Entra.md](Authentication-Entra.md#authorizing-users)).
+3. Copy `.env.example` to `.env` and fill in your Entra values and the image tag (Entra ID is required; for Windows/AD authentication see [Windows-Installation.md](Windows-Installation.md)). Keep this file out of version control.
+4. On a Linux host, create the `logs` folder and let the container write to it: `mkdir -p logs && sudo chown 1654 logs` (see [Folder permissions](Docker-Requirements.md#folder-permissions)).
+5. Build and run:
 
    ```bash
    docker compose up -d
@@ -123,7 +129,7 @@ docker cp webjea-tmp:/webjea/scripts/. ./scripts/
 docker rm webjea-tmp
 ```
 
-In the image, `/webjea/scripts` is owned by root and world-readable (directories 755, files 644). The app runs as the non-root `app` user and only reads it, so a compromised app process can't rewrite the scripts it runs. With a bind mount the host folder's permissions apply instead: the `app` user (UID 1654) needs read access, and shouldn't have write access.
+In the image, `/webjea/scripts` is owned by root and world-readable (directories 755, files 644). The app runs as the non-root `app` user and only reads it, so a compromised app process can't rewrite the scripts it runs. With a bind mount, the host folder's permissions apply instead; see [Folder permissions](Docker-Requirements.md#folder-permissions).
 
 #### Starter permissions
 
@@ -135,7 +141,7 @@ The image's `webjea.json` differs from the release zip's in three values. The zi
 | Global `PermittedGroups` | `.\Administrators` | `WebJEA.Admins` |
 | `overview` command `PermittedGroups` | `.\Administrators` | `*` (any signed-in user) |
 
-Any signed-in user can open the overview page, so you can check sign-in before you set up any groups. Members of `WebJEA.Admins` get every command. `WebJEA.Admins` can be the display name of an Entra group or an [app role](entra-advanced.md#app-roles) value. To use a group object ID instead, replace the entry (see [entra.md](entra.md#authorizing-users)).
+Any signed-in user can open the overview page, so you can check sign-in before you set up any groups. Members of `WebJEA.Admins` get every command. `WebJEA.Admins` can be the display name of an Entra group or an [app role](Entra-advanced.md#app-roles) value. To use a group object ID instead, replace the entry (see [Authentication-Entra.md](Authentication-Entra.md#authorizing-users)).
 
 ### Building from source
 
@@ -177,7 +183,9 @@ Anything in `appsettings.json` can be overridden with environment variables usin
 
 ## PowerShell modules and other systems
 
-Scripts run inside the container, so a module a script imports has to be in the image. The published image adds none beyond what ships with PowerShell. Build them into your own image instead: the image has no `pwsh` to install them with, so download them in the .NET SDK image with `Save-PSResource` and copy them to `/usr/local/share/powershell/Modules`, which is on the module path of WebJEA's PowerShell engine. The [graph-certificate](../examples/scripts/graph-certificate/) example's `Dockerfile` does this.
+Scripts run inside the container, so a module a script imports has to be in the image. The published image adds none beyond what ships with PowerShell. Build them into your own image instead: the image has no `pwsh` to install them with, so download them in the .NET SDK image with `Save-PSResource` and copy them to `/usr/local/share/powershell/Modules`, which is on the module path of WebJEA's PowerShell engine. [07-powershell-modules](../examples/docker/07-powershell-modules/) shows how, for PowerShell Gallery modules and your own.
+
+To run commands on other servers, use PowerShell remoting over SSH. WinRM remoting (`New-PSSession -ComputerName`) doesn't work in the container, because there's no WinRM client. SSH remoting (`New-PSSession -HostName`) needs the SSH client added to the image, and an SSH server and PowerShell 7 on each server. It doesn't support JEA endpoints. [08-ssh-remoting](../examples/docker/08-ssh-remoting/) is a working setup.
 
 Two examples show scripts that sign in to other systems and run unchanged on Windows and in a container:
 

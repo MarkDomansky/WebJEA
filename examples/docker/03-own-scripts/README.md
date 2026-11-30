@@ -20,7 +20,7 @@ This folder works with either. HTTPS is left out to keep it short; add the setti
 
 1. Set up the app registration as in [01-run-env-file](../01-run-env-file/) (redirect URI `http://localhost:8080/signin-oidc`).
 2. Copy `.env.example` to `.env` and fill it in.
-3. In `scripts/webjea.json`, replace both `you@contoso.com` entries with your own sign-in name (UPN). In Entra mode, `PermittedGroups` takes UPNs, group object IDs or app role values; see [Authorizing users](../../../docs/entra.md#authorizing-users). Keep `BasePath` at `/webjea/scripts`, the path inside the container.
+3. In `scripts/webjea.json`, replace both `you@contoso.com` entries with your own sign-in name (UPN). In Entra mode, `PermittedGroups` takes UPNs, group object IDs or app role values; see [Authorizing users](../../../docs/Authentication-Entra.md#authorizing-users). Keep `BasePath` at `/webjea/scripts`, the path inside the container.
 
 ## Option 1: bind-mount the scripts
 

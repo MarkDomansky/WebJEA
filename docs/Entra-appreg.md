@@ -2,7 +2,7 @@
 
 WebJEA needs one app registration in your Entra ID tenant. This page walks through creating it. All five steps are required.
 
-App roles, groups assigned to the application, and required assignment need extra steps that are covered in [Advanced Entra Options](entra-advanced.md). Do those after this page. To let scripts and services call WebJEA's API without a user, also follow [API access for automation](#optional-api-access-for-automation-app-only) at the end of this page.
+App roles, groups assigned to the application, and required assignment need extra steps that are covered in [Advanced Entra Options](Entra-advanced.md). Do those after this page. To let scripts and services call WebJEA's API without a user, also follow [API access for automation](#optional-api-access-for-automation-app-only) at the end of this page.
 
 > [!TIP]
 > You can reuse one registration across environments (dev, staging, production) by adding one redirect URI per host.
@@ -18,7 +18,7 @@ You'll need:
 
 ## What you'll collect
 
-Write these down as you go. They go into `appsettings.Production.json` (or environment variables) and `webjea.json`. See [Configure WebJEA](entra.md#configure-webjea).
+Write these down as you go. They go into `appsettings.Production.json` (or environment variables) and `webjea.json`. See [Configure WebJEA](Authentication-Entra.md#configure-webjea).
 
 | Value | Where you get it | Goes into |
 |---|---|---|
@@ -28,7 +28,7 @@ Write these down as you go. They go into `appsettings.Production.json` (or envir
 | Group object IDs | **Entra ID** → **Groups** → the group → **Overview** → **Object ID** | `webjea.json` `PermittedGroups` |
 | Automation only: Application ID URI, e.g. `api://<client-id>` | [Automation step 1](#optional-api-access-for-automation-app-only) | The client's token request (`scope=api://<client-id>/.default`) |
 | Automation only: app role value, e.g. `WebJEA.Automation` | [Automation step 2](#optional-api-access-for-automation-app-only) | `webjea.json` `PermittedGroups` |
-| Automation only: the **client** app's tenant ID, client ID and credential | [Automation step 3](#optional-api-access-for-automation-app-only) | The calling script or service ([API access](api.md)), never WebJEA's config |
+| Automation only: the **client** app's tenant ID, client ID and credential | [Automation step 3](#optional-api-access-for-automation-app-only) | The calling script or service ([API access](API.md)), never WebJEA's config |
 
 ## Step 1: Create the app registration
 
@@ -40,7 +40,7 @@ Write these down as you go. They go into `appsettings.Production.json` (or envir
 6. Click **Register**.
 7. On the **Overview** page, copy the **Application (client) ID** → `AzureAd:ClientId` and the **Directory (tenant) ID** → `AzureAd:TenantId`.
 
-For more hosts or environments, go to **Authentication** → **+ Add URI** and add one per host. Behind a reverse proxy, the proxy must also forward `X-Forwarded-Proto`/`X-Forwarded-For` (see [docker.md](docker.md#configuration)).
+For more hosts or environments, go to **Authentication** → **+ Add URI** and add one per host. Behind a reverse proxy, the proxy must also forward `X-Forwarded-Proto`/`X-Forwarded-For` (see [Docker-Installation.md](Docker-Installation.md#configuration)).
 
 ## Step 2: Enable ID tokens
 
@@ -104,9 +104,9 @@ A self-signed certificate is fine. Entra only checks that the public key matches
    "GraphCertSubject": "CN=WebJEA-Graph",
    ```
 
-   `Deploy.ps1` writes `AzureAd:ClientCredentials` for you and grants the service account **Read** on the certificate's private key. Windows otherwise grants that only to SYSTEM and Administrators, and Graph calls fail with `Keyset does not exist` ([Troubleshooting](entra.md#troubleshooting)). It repeats the grant on every deploy, so a renewed certificate, which has a new key file, is covered by re-running it.
+   `Deploy.ps1` writes `AzureAd:ClientCredentials` for you and grants the service account **Read** on the certificate's private key. Windows otherwise grants that only to SYSTEM and Administrators, and Graph calls fail with `Keyset does not exist` ([Troubleshooting](Authentication-Entra.md#troubleshooting)). It repeats the grant on every deploy, so a renewed certificate, which has a new key file, is covered by re-running it.
 
-   To keep the certificate in a PFX file instead of the machine store, set `"GraphCertPath": "C:\\webjea\\tls\\webjea-graph.pfx"` and pass its password with `-GraphCertPassword`. `Deploy.ps1` then grants read access to the file's folder instead ([settings reference](Installation.md#settings-reference)).
+   To keep the certificate in a PFX file instead of the machine store, set `"GraphCertPath": "C:\\webjea\\tls\\webjea-graph.pfx"` and pass its password with `-GraphCertPassword`. `Deploy.ps1` then grants read access to the file's folder instead ([settings reference](Windows-Installation.md#settings-reference)).
 
    <details>
    <summary>Granting the key permission by hand (without <code>Deploy.ps1</code>)</summary>
@@ -125,13 +125,13 @@ A self-signed certificate is fine. Entra only checks that the public key matches
      Set-Acl $file $acl
      ```
 
-   Repeat it after every renewal, because a renewed certificate has a new key file. Then add `AzureAd:ClientCredentials` yourself ([Configure WebJEA](entra.md#configure-webjea)).
+   Repeat it after every renewal, because a renewed certificate has a new key file. Then add `AzureAd:ClientCredentials` yourself ([Configure WebJEA](Authentication-Entra.md#configure-webjea)).
 
    </details>
 
-4. **Record the subject** (`CN=WebJEA-Graph`). For Docker, it's the PFX you'll mount ([Configure WebJEA](entra.md#configure-webjea)); keep `graph.pfx` and its password out of version control.
+4. **Record the subject** (`CN=WebJEA-Graph`). For Docker, it's the PFX you'll mount ([Configure WebJEA](Authentication-Entra.md#configure-webjea)); keep `graph.pfx` and its password out of version control.
 
-**Renewal:** before the certificate expires, create a new one with the **same subject**, upload its `.cer`, and re-run `Deploy.ps1` to grant key access to it. WebJEA uses the newest valid certificate with a matching subject, so the configuration doesn't change; restart WebJEA to switch to the new certificate. For a `GraphCertPath` PFX or Docker, replace the PFX and restart the service or container. Delete the old certificate from the app registration once it has expired. See [Certificate Renewal](Certificate-Renewal.md#graph-client-certificate).
+**Renewal:** before the certificate expires, create a new one with the **same subject**, upload its `.cer`, and re-run `Deploy.ps1` to grant key access to it. WebJEA uses the newest valid certificate with a matching subject, so the configuration doesn't change; restart WebJEA to switch to the new certificate. For a `GraphCertPath` PFX or Docker, replace the PFX and restart the service or container. Delete the old certificate from the app registration once it has expired. See [Certificate Renewal](Certificates.md#graph-client-certificate).
 
 ### Option B: Client secret
 
@@ -153,17 +153,17 @@ WebJEA uses Graph, authenticating with the credential from [Step 4](#step-4-add-
 
 > [!IMPORTANT]
 >
-> - **Why Graph is required: the ~200-group limit.** Entra omits the `groups` claim entirely for a user in more than 200 groups, counting nested groups. Without Graph, every group entry fails for that user, even groups they are a direct member of. This happens silently, and large or long-lived tenants hit it more often than you might expect. With Graph, WebJEA fetches the user's full membership instead. See [Group overage](entra.md#group-overage-users-in-more-than-200-groups).
-> - **Why Graph is required: revoking access.** Without Graph, a disabled or revoked user, or one removed from a group, can keep running scripts until their session ends. With Graph, WebJEA rechecks the user before every script run and blocks them within minutes. See [Near-real-time revocation](entra.md#near-real-time-revocation).
-> - **Admin consent is required, not optional.** WebJEA acquires the Graph token silently in the background, so users never see a consent prompt, and `GroupMember.Read.All` needs admin consent anyway. Without consent, sign-in still succeeds, but every Graph call fails. Menus fall back to token-only matching, so users see a partial menu or the "Not available" message, and scripts are refused with "Couldn't verify your sign-in." See [Troubleshooting](entra.md#troubleshooting).
+> - **Why Graph is required: the ~200-group limit.** Entra omits the `groups` claim entirely for a user in more than 200 groups, counting nested groups. Without Graph, every group entry fails for that user, even groups they are a direct member of. This happens silently, and large or long-lived tenants hit it more often than you might expect. With Graph, WebJEA fetches the user's full membership instead. See [Group overage](Authentication-Entra.md#group-overage-users-in-more-than-200-groups).
+> - **Why Graph is required: revoking access.** Without Graph, a disabled or revoked user, or one removed from a group, can keep running scripts until their session ends. With Graph, WebJEA rechecks the user before every script run and blocks them within minutes. See [Near-real-time revocation](Authentication-Entra.md#near-real-time-revocation).
+> - **Admin consent is required, not optional.** WebJEA acquires the Graph token silently in the background, so users never see a consent prompt, and `GroupMember.Read.All` needs admin consent anyway. Without consent, sign-in still succeeds, but every Graph call fails. Menus fall back to token-only matching, so users see a partial menu or the "Not available" message, and scripts are refused with "Couldn't verify your sign-in." See [Troubleshooting](Authentication-Entra.md#troubleshooting).
 
 ## Next
 
-Put the values you collected into WebJEA's configuration. See [Configure WebJEA](entra.md#configure-webjea).
+Put the values you collected into WebJEA's configuration. See [Configure WebJEA](Authentication-Entra.md#configure-webjea).
 
 ## Optional: API access for automation (app-only)
 
-Scripts, scheduled tasks and pipelines can call WebJEA's API as **themselves**, with no user signed in. Each caller gets its own **client** app registration, and Entra issues it an app-only token through the client credentials flow. WebJEA accepts these tokens alongside browser sign-in, with no WebJEA configuration change. A caller's token must carry an **app role** from WebJEA's registration, and that role value goes in `PermittedGroups` like any other entry. To call the API once this is set up, see [API access](api.md).
+Scripts, scheduled tasks and pipelines can call WebJEA's API as **themselves**, with no user signed in. Each caller gets its own **client** app registration, and Entra issues it an app-only token through the client credentials flow. WebJEA accepts these tokens alongside browser sign-in, with no WebJEA configuration change. A caller's token must carry an **app role** from WebJEA's registration, and that role value goes in `PermittedGroups` like any other entry. To call the API once this is set up, see [API access](API.md).
 
 Steps 1 and 2 change the **WebJEA** app registration and are done once. Steps 3–5 are repeated for each calling app.
 
@@ -171,8 +171,8 @@ Steps 1 and 2 change the **WebJEA** app registration and are done once. Steps 3�
 
 2. **Create an app role for applications.** Go to **App roles** → **+ Create app role**:
    - **Display name**: e.g., "WebJEA Automation".
-   - **Allowed member types**: **Applications** (or **Both (Users/Groups + Applications)** to reuse a role you already give users, see [App roles](entra-advanced.md#app-roles)).
-   - **Value**: e.g., `WebJEA.Automation`. This exact string goes in `PermittedGroups`. If you've set an [`AppRolePrefix`](entra-advanced.md#set-the-app-role-prefix), start the value with it.
+   - **Allowed member types**: **Applications** (or **Both (Users/Groups + Applications)** to reuse a role you already give users, see [App roles](Entra-advanced.md#app-roles)).
+   - **Value**: e.g., `WebJEA.Automation`. This exact string goes in `PermittedGroups`. If you've set an [`AppRolePrefix`](Entra-advanced.md#set-the-app-role-prefix), start the value with it.
    - **Description**: e.g., "Unattended callers of the WebJEA API".
    - Click **Apply**.
 
@@ -199,6 +199,6 @@ How app callers differ from users:
 
 > [!NOTE]
 >
-> - Entra issues app-only tokens to any app in the tenant that asks, but a token with no WebJEA app role is rejected (HTTP 401). Setting **Assignment required?** ([Require assignment](entra-advanced.md#require-assignment)) doesn't affect app callers that were granted a role.
-> - Removing the role, or deleting the client's credential, takes effect when the caller's current token expires, usually within 60–90 minutes. App callers aren't [revalidated](entra.md#near-real-time-revocation) before each script run.
-> - Scripts see the caller as `app:<client-id>` in `WEBJEAUSERNAME` ([WEBJEAUSERNAME](entra.md#webjeausername)).
+> - Entra issues app-only tokens to any app in the tenant that asks, but a token with no WebJEA app role is rejected (HTTP 401). Setting **Assignment required?** ([Require assignment](Entra-advanced.md#require-assignment)) doesn't affect app callers that were granted a role.
+> - Removing the role, or deleting the client's credential, takes effect when the caller's current token expires, usually within 60–90 minutes. App callers aren't [revalidated](Authentication-Entra.md#near-real-time-revocation) before each script run.
+> - Scripts see the caller as `app:<client-id>` in `WEBJEAUSERNAME` ([WEBJEAUSERNAME](Authentication-Entra.md#webjeausername)).

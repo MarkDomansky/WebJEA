@@ -88,5 +88,5 @@ Now every request signs in as `DEV\alice` with `Domain Admins` membership, and y
 
 ## Related
 
-- [Windows mode](windows.md) for production deployments
-- [Entra ID mode](entra.md) for cloud deployments
+- [Windows mode](Authentication-Windows.md) for production deployments
+- [Entra ID mode](Authentication-Entra.md) for cloud deployments

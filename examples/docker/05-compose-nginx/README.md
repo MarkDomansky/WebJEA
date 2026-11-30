@@ -39,7 +39,7 @@ These apply to any reverse proxy, not just nginx:
 - **Pass the original `Host` header** (`$http_host` in nginx), so the redirect URI has the host name users browse to.
 - **Allow large headers.** The sign-in cookies can add up to well over the default 4–8 KB buffer. See the buffer settings in `nginx.conf`.
 - **Allow long requests.** A script's result comes back only when the script finishes. `proxy_read_timeout 300s` allows five minutes; raise it if your scripts run longer.
-- **Use sticky sessions with more than one replica.** WebJEA keeps session state in memory in each container. See [06-compose-nginx-subsites](../06-compose-nginx-subsites/) and [Scaling replicas](../../../docs/docker.md#scaling-replicas).
+- **Use sticky sessions with more than one replica.** WebJEA keeps session state in memory in each container. See [06-compose-nginx-subsites](../06-compose-nginx-subsites/) and [Scaling replicas](../../../docs/Docker-Installation.md#scaling-replicas).
 
 ## Next
 

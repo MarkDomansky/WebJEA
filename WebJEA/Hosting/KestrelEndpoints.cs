@@ -20,7 +20,7 @@ public static class KestrelEndpoints
                 $"Retired setting(s) found: {string.Join(", ", found)}. Listener ports and the HTTPS certificate " +
                 "now use Kestrel's native Kestrel:Endpoints configuration. Re-run Deploy.ps1 to migrate " +
                 "appsettings.Production.json, or remove these keys and configure Kestrel:Endpoints directly. " +
-                "See docs/deployment-migration.md.");
+                "See docs/Migration.md.");
         }
     }
 }

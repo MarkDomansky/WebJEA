@@ -1195,7 +1195,7 @@ begin
         $list = ($found.Keys | ForEach-Object { "$_ ($($found[$_]))" }) -join ', '
         $why = if ($found.Values -contains 'write') { 'Any signed-in user in these groups could change what WebJEA runs or serves.' }
         else { 'Any signed-in user in these groups could read the secrets stored there.' }
-        return "$where grants access to broad groups: $list. $why See docs/System-Requirements.md#folder-permissions to restrict it."
+        return "$where grants access to broad groups: $list. $why See docs/Windows-Requirements.md#folder-permissions to restrict it."
     }
 
     function ValidateSettings( [psobject]$Settings )
@@ -1262,7 +1262,7 @@ begin
                 {
                     if (($folder + '\').StartsWith($owned.Path + '\', [StringComparison]::OrdinalIgnoreCase))
                     {
-                        Write-Warning "$SettingName '$Path' is inside $($owned.Label) - $($owned.Why). Keep the PFX in its own folder, e.g. C:\webjea\tls (see docs/Certificate-Renewal.md#where-to-put-the-pfx)."
+                        Write-Warning "$SettingName '$Path' is inside $($owned.Label) - $($owned.Why). Keep the PFX in its own folder, e.g. C:\webjea\tls (see docs/Certificates.md#where-to-put-the-pfx)."
                     }
                 }
                 #Read access only matters when there is no password between a reader and the key.
@@ -1289,9 +1289,9 @@ begin
         $foundRetired = @($retiredKeys | Where-Object { $Settings.PSObject.Properties[$_] })
         Assert ($foundRetired.Count -eq 0) ("Settings file contains retired IIS-era keys: $($foundRetired -join ', '). " +
             'This version of WebJEA installs as a Windows service, not an IIS site, and sub-application ' +
-            'installs are no longer supported on Windows (use containers - see docs/docker.md). ' +
+            'installs are no longer supported on Windows (use containers - see docs/Docker-Installation.md). ' +
             'Start from the new settings.template.json: ServiceName/ServiceUserName replace the site/app-pool keys. ' +
-            'See docs/deployment-migration.md.')
+            'See docs/Migration.md.')
 
         #Kestrel's native certificate configuration selects by subject and has no thumbprint
         #option. Point at the replacement, quoting the old certificate's name when it can be
@@ -1305,7 +1305,7 @@ begin
                 if ($oldCert) { $hint = " That certificate's subject name is '$($oldCert.GetNameInfo('SimpleName', $false))' - use that as CertSubject." }
             }
             throw ("Settings file contains the retired key CertThumbprint. The HTTPS certificate is now selected by Kestrel " +
-                "by subject: replace CertThumbprint with CertSubject.$hint See docs/deployment-migration.md.")
+                "by subject: replace CertThumbprint with CertSubject.$hint See docs/Migration.md.")
         }
 
         #Remove trailing slashes from paths to avoid problems later
@@ -1423,7 +1423,7 @@ begin
         $legacyFqdnKeys = @(@('SiteFQDN', 'SecondarySiteFQDNs') | Where-Object { $Settings.PSObject.Properties[$_] })
         Assert ($legacyFqdnKeys.Count -eq 0) ("Settings file contains retired key(s): $($legacyFqdnKeys -join ', '). " +
             'List every host name WebJEA answers on in the single SiteFQDNs key instead, e.g. ' +
-            '"SiteFQDNs": [ "webjea.example.com", "alias.example.com" ]. See docs/deployment-migration.md.')
+            '"SiteFQDNs": [ "webjea.example.com", "alias.example.com" ]. See docs/Migration.md.')
 
         #Normalized once here so every step below (and the closures they capture) shares the
         #same validated list.
@@ -1495,7 +1495,7 @@ begin
             $stored = $null
             if ($appSettings -and $appSettings.PSObject.Properties['Kestrel']) { $stored = [string]$appSettings.Kestrel.Endpoints.Https.Certificate.Password }
             $pfx = ResolvePfx -Path $certPath -Password $CertPassword -Stored $stored -SettingName 'CertPath' -ParamName '-CertPassword' `
-                -Example 'C:\webjea\tls\webjea.pfx' -Missing 'Point it at the PFX file your ACME client (or you) writes - see docs/Certificate-Renewal.md.' `
+                -Example 'C:\webjea\tls\webjea.pfx' -Missing 'Point it at the PFX file your ACME client (or you) writes - see docs/Certificates.md.' `
                 -OtherPfx $settings.GraphCertPath
             $cert = $pfx.Cert
             $resolvedCertPassword = $pfx.Password
@@ -1529,7 +1529,7 @@ begin
             if ($Cert.NotBefore -gt $now) { return "it is not valid until $($Cert.NotBefore), so Graph calls fail until then" }
             if ($Cert.NotAfter -lt $now) { return "it expired on $($Cert.NotAfter), so Graph calls will fail" }
             $daysLeft = [int][Math]::Floor(($Cert.NotAfter - $now).TotalDays)
-            if ($daysLeft -lt 30) { return "it expires in $daysLeft day(s) - renew it and upload the new public key to the app registration before then (docs/Certificate-Renewal.md#graph-client-certificate)" }
+            if ($daysLeft -lt 30) { return "it expires in $daysLeft day(s) - renew it and upload the new public key to the app registration before then (docs/Certificates.md#graph-client-certificate)" }
         }
         $graphCertMatches = @()
         $resolvedGraphCertPassword = $null
@@ -1549,7 +1549,7 @@ begin
                         ForEach-Object { "'$($_.Subject)'" } | Select-Object -Unique)
                 $hint = if ($near.Count -gt 0) { " Certificates whose subject contains it: $($near -join ', ') - use the whole subject." } else { '' }
                 throw ("No certificate with a private key in LocalMachine\My has the subject '$dn'. GraphCertSubject is the certificate's exact subject (e.g. CN=WebJEA-Graph), not part of it.$hint " +
-                    'Create or import the Graph client certificate (docs/entra-appreg.md#option-a-certificate-recommended), or correct GraphCertSubject.')
+                    'Create or import the Graph client certificate (docs/Entra-appreg.md#option-a-certificate-recommended), or correct GraphCertSubject.')
             }
             #Microsoft.Identity.Web skips matches that are not valid right now and uses the
             #one issued last (latest NotBefore) of the rest, so that is the one to judge.
@@ -1559,7 +1559,7 @@ begin
             {
                 Write-Warning ("No certificate matching GraphCertSubject '$dn' is valid today (" +
                     (($graphCertMatches | ForEach-Object { "$($_.Thumbprint) valid $($_.NotBefore.ToString('yyyy-MM-dd')) to $($_.NotAfter.ToString('yyyy-MM-dd'))" }) -join ', ') +
-                    '). Microsoft.Identity.Web only uses a currently valid one, so Graph calls will fail: import a renewed certificate and upload its public key to the app registration (docs/Certificate-Renewal.md#graph-client-certificate).')
+                    '). Microsoft.Identity.Web only uses a currently valid one, so Graph calls will fail: import a renewed certificate and upload its public key to the app registration (docs/Certificates.md#graph-client-certificate).')
             }
             else
             {
@@ -1580,7 +1580,7 @@ begin
                 if ($existing.Count -gt 0 -and $existing[0].SourceType -eq 'Path') { $stored = [string]$existing[0].CertificatePassword }
             }
             $pfx = ResolvePfx -Path $graphCertPath -Password $GraphCertPassword -Stored $stored -SettingName 'GraphCertPath' -ParamName '-GraphCertPassword' `
-                -Example 'C:\webjea\tls\webjea-graph.pfx' -Missing 'Point it at the Graph client certificate PFX (docs/entra-appreg.md#option-a-certificate-recommended).' `
+                -Example 'C:\webjea\tls\webjea-graph.pfx' -Missing 'Point it at the Graph client certificate PFX (docs/Entra-appreg.md#option-a-certificate-recommended).' `
                 -OtherPfx $settings.CertPath
             $graphCert = $pfx.Cert
             $resolvedGraphCertPassword = $pfx.Password
@@ -1791,10 +1791,10 @@ If an HTTP-only install is intentional, re-run with -AllowHttpWithoutRedirect to
 $reason
 This version of WebJEA runs as a self-hosted Windows service on Kestrel and no longer installs into IIS:
   - WebJEA needs exclusive use of ports $($Settings.HttpPort)/$($Settings.HttpsPort); IIS bindings on those ports will conflict.
-  - An existing WebJEA IIS site is NOT migrated automatically. See docs/deployment-migration.md
+  - An existing WebJEA IIS site is NOT migrated automatically. See docs/Migration.md
     for the manual steps (remove the old site/app pools or free the ports; scripts and logs are reused).
   - IIS sub-application installs are no longer supported on Windows. Run additional instances as
-    containers instead - see docs/docker.md and examples/docker/.
+    containers instead - see docs/Docker-Installation.md and examples/docker/.
 If you have resolved the port conflicts, or accept the risk, re-run with -IgnoreExistingIIS to proceed.
 "@
             }

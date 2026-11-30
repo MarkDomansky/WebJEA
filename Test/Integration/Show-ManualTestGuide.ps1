@@ -403,7 +403,7 @@ function Step_EntraAppRegistration([string]$RedirectUri)
             'The Linux container uses Entra ID authentication (Windows/Negotiate auth'
             'needs a Windows host).'
             ''
-            'Follow docs/entra-appreg.md:'
+            'Follow docs/Entra-appreg.md:'
             '  1. New app registration in your tenant; record Tenant ID and Client ID.'
             "  2. Add a Web redirect URI: $RedirectUri"
             '  3. Enable ID tokens; add the groups claim.'
@@ -432,7 +432,7 @@ function Step_ContainerContent([string]$BasePath)
             'cd <repo-root>\Test\Integration\docker'
             'mkdir logs -Force'
         )
-        Note   = ('Edit scripts\webjea.json: confirm "BasePath": "{0}" and change PermittedGroups from ".\\Administrators" to Entra values - a group object ID, app role value, or user UPN, or "*" for any signed-in user (lab only). See docs/entra.md "Authorizing users". Do not commit your tenant''s IDs.' -f $BasePath)
+        Note   = ('Edit scripts\webjea.json: confirm "BasePath": "{0}" and change PermittedGroups from ".\\Administrators" to Entra values - a group object ID, app role value, or user UPN, or "*" for any signed-in user (lab only). See docs/Authentication-Entra.md "Authorizing users". Do not commit your tenant''s IDs.' -f $BasePath)
         Verify = @(
             'Test\Integration\docker\scripts contains webjea.json, overview.ps1, validate.ps1'
             "webjea.json BasePath is $BasePath"
@@ -474,7 +474,7 @@ function Step_EntraBearerApi([string]$BaseUrl)
     @{
         Title  = 'Call the API with an app-only bearer token (automation)'
         Body   = @(
-            'Follow docs/entra-appreg.md "Optional: API access for automation":'
+            'Follow docs/Entra-appreg.md "Optional: API access for automation":'
             '  1. On the WebJEA registration: Expose an API -> set the Application ID URI'
             '     (api://<client-id>); App roles -> create WebJEA.Automation, member type'
             '     Applications.'
@@ -484,7 +484,7 @@ function Step_EntraBearerApi([string]$BaseUrl)
             '  3. scripts\webjea.json: add "WebJEA.Automation" to the Overview command''s'
             '     PermittedGroups (replace "*" so the role is what grants access).'
             '  4. A second client registration with NO role assigned, for the 401 check.'
-            'Then run the docs/api.md script (or the lines below) from any machine.'
+            'Then run the docs/API.md script (or the lines below) from any machine.'
         )
         Code   = @(
             '$tenant = "<tenant-id>"; $webjea = "<webjea-client-id>"'
@@ -549,8 +549,8 @@ function Get-Scenarios
                 )
                 Verify = @(
                     'The script throws: message names the conflicting port(s), explains the move'
-                    '  to a self-hosted service, points at docs/deployment-migration.md and'
-                    '  docs/docker.md, and mentions -IgnoreExistingIIS'
+                    '  to a self-hosted service, points at docs/Migration.md and'
+                    '  docs/Docker-Installation.md, and mentions -IgnoreExistingIIS'
                     'No WebJEA service was created (Get-Service WebJEA errors)'
                     'IIS sites still serve normally'
                 )
@@ -687,7 +687,7 @@ function Get-Scenarios
                     'Test\Integration\docker. Copy the committed .env.example and fill in'
                     'the values from the app registration step. For a certificate instead'
                     'of a secret, use the commented AzureAd__ClientCredentials__0__* lines'
-                    '(docs/docker.md) and mount the PFX (add a --volume to the script).'
+                    '(docs/Docker-Installation.md) and mount the PFX (add a --volume to the script).'
                     'Start-IntegrationContainer.ps1 rebuilds the image from the working tree'
                     'and replaces the container on every run, so re-run it after any code'
                     'change.'
