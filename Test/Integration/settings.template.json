@@ -1,5 +1,5 @@
 {
-    "_comment": "Deploy.ps1 settings for the integration test VM. Copy to settings.json and update values. Full reference: docs/Installation.md#settings-reference",
+    "_comment": "Deploy.ps1 settings for the integration test VM. Copy to settings.json and update values. Full reference: docs/Windows-Installation.md#settings-reference",
 
     "_comment1": "Windows service name to create. Default WebJEA.",
     "ServiceName": "WebJEA",

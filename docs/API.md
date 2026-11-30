@@ -2,12 +2,12 @@
 
 WebJEA's web pages are built on a small JSON API under `/api`. Scripts, scheduled tasks and pipelines can call the same API directly to list the commands they're allowed to run, read a command's parameters, and run it. Calls are authorized exactly like the web UI: the caller must match the command's `PermittedGroups`.
 
-How a non-interactive caller authenticates depends on the [authentication mode](authentication.md):
+How a non-interactive caller authenticates depends on the [authentication mode](Authentication.md):
 
 | Mode | Caller authenticates with | `PermittedGroups` entry |
 |---|---|---|
 | Windows | Its Windows account (Kerberos/NTLM): `-UseDefaultCredentials` | The account or one of its AD groups |
-| Entra | An **app-only** access token from its own app registration (client credentials) | An [app role](entra-appreg.md#optional-api-access-for-automation-app-only) assigned to the calling app |
+| Entra | An **app-only** access token from its own app registration (client credentials) | An [app role](Entra-appreg.md#optional-api-access-for-automation-app-only) assigned to the calling app |
 
 > [!NOTE]
 > In Entra mode, WebJEA's API accepts only app-only tokens. A token issued to a **user** (a delegated token, with an `scp` claim) is rejected. People use the web UI.
@@ -64,7 +64,7 @@ The response is:
 
 ## Entra mode: get an app-only token
 
-First set up the WebJEA app role and the calling app's registration: [API access for automation](entra-appreg.md#optional-api-access-for-automation-app-only). You need:
+First set up the WebJEA app role and the calling app's registration: [API access for automation](Entra-appreg.md#optional-api-access-for-automation-app-only). You need:
 
 - `$tenant`: the directory (tenant) ID.
 - `$webjeaId`: WebJEA's **Application (client) ID**. The token is requested for `api://<webjeaId>/.default`.
@@ -159,7 +159,7 @@ Invoke-RestMethod -Method Post "$webjea/api/execute" -UseDefaultCredentials -Con
 
 ## What scripts see
 
-In Entra mode, an app caller's `WEBJEAUSERNAME` (and `$env:WebJEAUserName`) is `app:<calling-app-client-id>`, and the usage log records `User=app:<client-id>`. In Windows mode it's `DOMAIN\account` as usual. See [WEBJEAUSERNAME](entra.md#webjeausername).
+In Entra mode, an app caller's `WEBJEAUSERNAME` (and `$env:WebJEAUserName`) is `app:<calling-app-client-id>`, and the usage log records `User=app:<client-id>`. In Windows mode it's `DOMAIN\account` as usual. See [WEBJEAUSERNAME](Authentication-Entra.md#webjeausername).
 
 ## Troubleshooting
 
@@ -167,19 +167,19 @@ Rejected tokens get a 401 with `Invalid or expired token, or the calling app has
 
 | Log reason, or token endpoint error | Cause | Fix |
 |---|---|---|
-| `IDW10201: Neither scope nor roles claim was found in the bearer token` | The calling app holds no WebJEA app role, or admin consent wasn't granted | [Automation step 4](entra-appreg.md#optional-api-access-for-automation-app-only): add the application permission and grant admin consent, then get a new token |
+| `IDW10201: Neither scope nor roles claim was found in the bearer token` | The calling app holds no WebJEA app role, or admin consent wasn't granted | [Automation step 4](Entra-appreg.md#optional-api-access-for-automation-app-only): add the application permission and grant admin consent, then get a new token |
 | `IDX10214: Audience validation failed` | The token was requested for a different resource | Request `scope=api://<webjea-client-id>/.default`, using WebJEA's client ID, not the caller's |
 | `Delegated (user) tokens aren't supported` | The token was issued to a user | Use the client credentials flow, as above |
 | `IDX10223: Lifetime validation failed. The token is expired.` | The token is more than about an hour old | Request a new token |
 | `IDX10511: Signature validation failed`, or an issuer validation error | The token is from another tenant or was altered | Request the token from WebJEA's tenant |
-| Token endpoint: `AADSTS500011: The resource principal named api://... was not found` | WebJEA's Application ID URI isn't set, or `$webjeaId` is wrong | [Automation step 1](entra-appreg.md#optional-api-access-for-automation-app-only) |
+| Token endpoint: `AADSTS500011: The resource principal named api://... was not found` | WebJEA's Application ID URI isn't set, or `$webjeaId` is wrong | [Automation step 1](Entra-appreg.md#optional-api-access-for-automation-app-only) |
 | Token endpoint: `AADSTS7000215: Invalid client secret` / `AADSTS700027` (certificate not registered) | The calling app's credential is wrong or expired | Fix the **calling** app's credential under **Certificates & secrets** |
-| HTTP 403; `webjea.log`: `API: User app:<id> denied cmdid <id>: not in any permitted group` | The app's role isn't in the command's `PermittedGroups` | Add the role value to `webjea.json` ([Automation step 5](entra-appreg.md#optional-api-access-for-automation-app-only)) |
+| HTTP 403; `webjea.log`: `API: User app:<id> denied cmdid <id>: not in any permitted group` | The app's role isn't in the command's `PermittedGroups` | Add the role value to `webjea.json` ([Automation step 5](Entra-appreg.md#optional-api-access-for-automation-app-only)) |
 | HTTP 415 | `Content-Type` isn't `application/json` | Pass `-ContentType 'application/json'` |
 
 ## Related
 
-- [Entra App Registration: API access for automation](entra-appreg.md#optional-api-access-for-automation-app-only)
-- [Entra ID mode](entra.md)
-- [Windows mode](windows.md)
+- [Entra App Registration: API access for automation](Entra-appreg.md#optional-api-access-for-automation-app-only)
+- [Entra ID mode](Authentication-Entra.md)
+- [Windows mode](Authentication-Windows.md)
 - [Usage](Usage.md)

@@ -1,0 +1,15 @@
+{
+    "$schema": "https://www.schemastore.org/webjea.json",
+    "Title": "WebJEA",
+    "DashboardHtml": "<b>PowerShell module example</b>",
+    "BasePath": "/webjea/scripts",
+    "LogParameters": true,
+    "PermittedGroups": ["you@contoso.com"],
+    "Commands": [{
+        "Id": "jsontoyaml",
+        "DisplayName": "Convert JSON to YAML",
+        "Synopsis": "Converts JSON to YAML with a PowerShell module built into the image.",
+        "PermittedGroups": ["you@contoso.com"],
+        "Script": "Convert-JsonToYaml.ps1"
+    }]
+}

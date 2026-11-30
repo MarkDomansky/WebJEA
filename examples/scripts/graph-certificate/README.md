@@ -18,7 +18,7 @@ A WebJEA command that reads a user's details from Microsoft Graph, signing in as
 
 ## 1. An app registration for the scripts
 
-The scripts sign in as their own app registration. This is separate from the one WebJEA uses to sign users in ([Entra App Registration](../../../docs/entra-appreg.md)), so the permissions your scripts need aren't attached to WebJEA's sign-in.
+The scripts sign in as their own app registration. This is separate from the one WebJEA uses to sign users in ([Entra App Registration](../../../docs/Entra-appreg.md)), so the permissions your scripts need aren't attached to WebJEA's sign-in.
 
 1. In the Entra admin center, go to **App registrations** → **New registration**. Name it, for example, `WebJEA-Scripts`, with no redirect URI. Note the **Directory (tenant) ID** and **Application (client) ID**.
 2. Under **API permissions**, add **Microsoft Graph** → **Application permissions** → `User.Read.All`, then **Grant admin consent**. Add whatever your own scripts need in the same way.
@@ -37,7 +37,7 @@ $cert = New-SelfSignedCertificate -Subject 'CN=WebJEA-Scripts' -CertStoreLocatio
 Export-Certificate -Cert $cert -FilePath .\WebJEA-Scripts.cer
 ```
 
-Then give the WebJEA service account **Read** on the certificate's private key, the same way as for WebJEA's own Graph certificate ([Granting the key permission by hand](../../../docs/entra-appreg.md#option-a-certificate-recommended)). In `graph.settings.json`, set `"CertificatePath": ""` and `"CertificateSubject": "CN=WebJEA-Scripts"`.
+Then give the WebJEA service account **Read** on the certificate's private key, the same way as for WebJEA's own Graph certificate ([Granting the key permission by hand](../../../docs/Entra-appreg.md#option-a-certificate-recommended)). In `graph.settings.json`, set `"CertificatePath": ""` and `"CertificateSubject": "CN=WebJEA-Scripts"`.
 
 **Linux container:** create a PFX file and the public key to upload:
 
@@ -58,7 +58,7 @@ rm scripts.key
    Install-PSResource -Name Microsoft.Graph.Authentication, Microsoft.Graph.Users -Scope AllUsers -TrustRepository
    ```
 
-   That installs them in `C:\Program Files\PowerShell\Modules`, where WebJEA's PowerShell engine finds them ([PowerShell 7](../../../docs/powershell7.md)).
+   That installs them in `C:\Program Files\PowerShell\Modules`, where WebJEA's PowerShell engine finds them ([PowerShell 7](../../../docs/Powershell7.md)).
 
 2. Copy the four files in `scripts/` into your WebJEA scripts folder (the `BasePath` in your `webjea.json`, e.g. `C:\scripts`). Add the `graphuser` command to your `webjea.json` rather than replacing it, and replace `you@contoso.com` with who may run it.
 

@@ -4,7 +4,7 @@ The smallest working setup: one `docker run` command, your Entra values in an `.
 
 ## Before you start
 
-Create an Entra app registration ([Entra App Registration](../../../docs/entra-appreg.md)) with a client secret or certificate, and add this redirect URI (platform **Web**):
+Create an Entra app registration ([Entra App Registration](../../../docs/Entra-appreg.md)) with a client secret or certificate, and add this redirect URI (platform **Web**):
 
 ```text
 http://localhost:8080/signin-oidc
@@ -21,7 +21,7 @@ http://localhost:8080/signin-oidc
 
 3. Browse to `http://localhost:8080` and sign in.
 
-The dashboard shows **WebJEA is now installed!** and one command, **Overview**, which runs the demo scripts. The image's starter `webjea.json` opens Overview to any signed-in user, so you can check sign-in before setting up any groups, and grants everything else to `WebJEA.Admins` ([Starter permissions](../../../docs/docker.md#starter-permissions)). [03-own-scripts](../03-own-scripts/) replaces it with your own `webjea.json`.
+The dashboard shows **WebJEA is now installed!** and one command, **Overview**, which runs the demo scripts. The image's starter `webjea.json` opens Overview to any signed-in user, so you can check sign-in before setting up any groups, and grants everything else to `WebJEA.Admins` ([Starter permissions](../../../docs/Docker-Installation.md#starter-permissions)). [03-own-scripts](../03-own-scripts/) replaces it with your own `webjea.json`.
 
 ## Look around
 

@@ -1,6 +1,6 @@
 # Advanced Entra Options
 
-These options extend [Entra ID mode](entra.md) beyond the recommended setup of group object IDs, UPNs, and `*`. They need extra configuration in Entra, and several need an **Entra ID P1 or P2** license. Complete the [app registration](entra-appreg.md) first.
+These options extend [Entra ID mode](Authentication-Entra.md) beyond the recommended setup of group object IDs, UPNs, and `*`. They need extra configuration in Entra, and several need an **Entra ID P1 or P2** license. Complete the [app registration](Entra-appreg.md) first.
 
 | Option | `PermittedGroups` entry | License | Main caveat |
 |---|---|---|---|
@@ -15,7 +15,7 @@ Several options here work by **assigning** users or groups to the WebJEA enterpr
 - **Assigning groups requires Entra ID P1 or P2.** Assigning individual users works on the free tier, but you then maintain every user by hand.
 - **Only direct members count.** A group assigned to the app grants nothing to members of groups nested inside it, and nothing warns you. Assign the nested groups too, or flatten the membership, for example with a dynamic group.
 
-This differs from the `groups` claim used by the [recommended options](entra.md#recommended-entries), which **does** include nested groups.
+This differs from the `groups` claim used by the [recommended options](Authentication-Entra.md#recommended-entries), which **does** include nested groups.
 
 ### Assign users and groups
 
@@ -40,7 +40,7 @@ App roles are WebJEA-specific roles defined on the app registration, such as `We
 1. In your **app registration**, go to **App roles** → **+ Create app role**.
 2. Fill in:
    - **Display name**: e.g., "WebJEA HR" (what admins see when assigning).
-   - **Allowed member types**: **Users/Groups**. For roles that scripts and services calling the API hold, choose **Applications** or **Both**; see [API access for automation](entra-appreg.md#optional-api-access-for-automation-app-only).
+   - **Allowed member types**: **Users/Groups**. For roles that scripts and services calling the API hold, choose **Applications** or **Both**; see [API access for automation](Entra-appreg.md#optional-api-access-for-automation-app-only).
    - **Value**: e.g., `WebJEA.HR`. This exact string goes in `PermittedGroups`. No spaces allowed.
    - **Description**: e.g., "Can run the HR scripts".
    - **Do you want to enable this app role?**: checked.
@@ -57,7 +57,7 @@ Start every role **Value** with the same prefix, such as `WebJEA.`, and set it i
 { "Authentication": { "Entra": { "AppRolePrefix": "WebJEA." } } }
 ```
 
-With the prefix set, WebJEA knows those entries are app roles and skips the Graph display-name lookup it would otherwise make for each one on every request ([Group display names](entra.md#group-display-names)). Matching is case-insensitive.
+With the prefix set, WebJEA knows those entries are app roles and skips the Graph display-name lookup it would otherwise make for each one on every request ([Group display names](Authentication-Entra.md#group-display-names)). Matching is case-insensitive.
 
 > [!IMPORTANT]
 > Groups can't use the prefix. A group whose display name starts with `WebJEA.` is treated as an app role and never resolved by name, so reference it by object ID instead. Pick a prefix no group display name in your tenant starts with.
@@ -90,7 +90,7 @@ Trade-offs versus groups:
 **Requires P1/P2.** Instead of sending every group the user is in, Entra sends only the groups that are **assigned to the WebJEA enterprise app** and that the user is a **direct** member of. The token stays small, so the 200-group limit effectively disappears.
 
 1. [Assign](#assign-users-and-groups) each group your `webjea.json` references to the enterprise app.
-2. In the app registration, go to **Token configuration**, click the **⋯** next to the `groups` claim ([Step 3](entra-appreg.md#step-3-add-the-groups-claim)) → **Edit**, select **Groups assigned to the application** instead of **Security groups**, and click **Save**.
+2. In the app registration, go to **Token configuration**, click the **⋯** next to the `groups` claim ([Step 3](Entra-appreg.md#step-3-add-the-groups-claim)) → **Edit**, select **Groups assigned to the application** instead of **Security groups**, and click **Save**.
 
 `PermittedGroups` entries are then group object IDs, as with the recommended setup.
 
@@ -109,5 +109,5 @@ Makes Entra reject sign-ins from anyone not [assigned](#assign-users-and-groups)
 
 ## Related
 
-- [Entra ID mode](entra.md)
-- [Entra App Registration](entra-appreg.md)
+- [Entra ID mode](Authentication-Entra.md)
+- [Entra App Registration](Entra-appreg.md)

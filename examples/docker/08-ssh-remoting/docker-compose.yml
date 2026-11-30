@@ -1,0 +1,41 @@
+# WebJEA with a script that uses PowerShell remoting over SSH. From this folder:
+#
+#   1. Set up the servers, and put the SSH key and known_hosts in ./ssh (README.md).
+#   2. Copy .env.example to .env and fill it in.
+#   3. docker compose up -d
+#
+# The image adds the SSH client and bakes in ./scripts (see ./Dockerfile). The
+# container must be able to resolve the servers' names and reach them on port 22.
+# Plain HTTP on localhost keeps the example short; for HTTPS, see ../02-https or
+# ../05-compose-nginx.
+name: webjea-ssh
+services:
+  webjea:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        WEBJEA_TAG: ${WEBJEA_TAG:-latest}
+    image: webjea-ssh:latest
+    pull_policy: build
+    ports:
+      - "8080:8080"
+    # If Docker's DNS can't resolve the servers' names, point the container at
+    # your own DNS servers:
+    # dns:
+    #   - 10.0.0.10
+    environment:
+      # WebJEA's own sign-in registration.
+      Authentication__Mode: Entra
+      AzureAd__Instance: https://login.microsoftonline.com/
+      AzureAd__TenantId: ${TENANT_ID}
+      AzureAd__ClientId: ${CLIENT_ID}
+      AzureAd__ClientSecret: ${WEBJEA_CLIENT_SECRET}
+      AzureAd__CallbackPath: /signin-oidc
+      # The account scripts/Connect-Server.ps1 signs in to the servers as.
+      SSH_REMOTE_USER: ${SSH_REMOTE_USER}
+    volumes:
+      # The private key (id_ed25519) and the servers' host keys (known_hosts).
+      - ./ssh:/ssh:ro
+      - ./logs:/webjea/logs
+    restart: unless-stopped

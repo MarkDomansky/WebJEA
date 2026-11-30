@@ -11,18 +11,17 @@
 
     Conversions applied:
 
-    1. File name -> wiki page name. Wiki page titles come from the file name
-       with hyphens shown as spaces, so docs\README.md becomes Home.md and the
-       lowercase file names get readable titles via $PageNameOverrides.
+    1. None to file names: every page keeps its docs\ file name. GitHub shows
+       that name as the page title, with hyphens as spaces, and uses Home.md
+       as the wiki's landing page.
     2. Intra-docs links. [x](Usage.md) and [x](docker.md#configuration) become
-       [x](Usage) and [x](Docker#configuration) - wiki links carry no .md.
-       An unresolvable *.md link is a hard error, which is how a typo or a
-       deleted page gets caught before it reaches the wiki.
+       [x](Usage) and [x](docker#configuration) - wiki links carry no .md.
+       Links are not checked, so one to a missing page is published as is.
     3. Links out of docs\ (../readme.md, ../examples/...) become
        absolute github.com/<repo>/blob|tree/<ref>/... URLs, since the wiki is
        a separate repository with no view of the code.
     4. A "generated - edit docs\ instead" banner is injected into every page,
-       plus a _Sidebar.md built from docs\README.md and a _Footer.md.
+       plus a _Sidebar.md built from docs\Home.md and a _Footer.md.
     5. Non-markdown files under docs\ (images and the like) are copied through
        with their relative paths intact.
 
@@ -81,53 +80,18 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-# Wiki page name for a docs file base name. Anything not listed is title-cased
-# per hyphen-separated word, which already reads correctly for the Title-Case
-# file names (System-Requirements -> "System Requirements"). Add an entry here
-# when a new docs file needs a title the file name cannot express.
-$PageNameOverrides = @{
-    'README'               = 'Home'
-    'api'                  = 'API-Access'
-    'deployment-migration' = 'Deployment-and-Migration'
-    'dev'                  = 'Development-Auto-Login'
-    'entra'                = 'Entra-ID'
-    'powershell7'          = 'PowerShell-7'
-    'windows'              = 'Windows-Authentication'
-}
-
-function Get-PageName {
-    param([Parameter(Mandatory)][string]$BaseName)
-
-    if ($PageNameOverrides.ContainsKey($BaseName)) {
-        return $PageNameOverrides[$BaseName]
-    }
-    # Title-case each word; leave the hyphens, GitHub renders them as spaces.
-    return (($BaseName -split '-' | ForEach-Object {
-        if ($_.Length -gt 0) { $_.Substring(0, 1).ToUpperInvariant() + $_.Substring(1) } else { $_ }
-    }) -join '-')
-}
-
 $docsRoot = (Resolve-Path $DocsPath).Path
 $repoUrl = "https://github.com/$Repo"
 
 $markdown = Get-ChildItem -Path $docsRoot -Filter '*.md' -File | Sort-Object Name
 if (-not $markdown) { throw "No markdown files found under '$docsRoot'." }
 
-# Source file name (lowercased) -> wiki page name, for link rewriting.
-$pageMap = @{}
-foreach ($file in $markdown) {
-    $pageMap[$file.Name.ToLowerInvariant()] = Get-PageName -BaseName $file.BaseName
-}
-
 function Convert-Links {
     param(
-        [Parameter(Mandatory)][AllowEmptyString()][string]$Text,
-        [Parameter(Mandatory)][string]$SourceName
+        [Parameter(Mandatory)][AllowEmptyString()][string]$Text
     )
 
-    $broken = [System.Collections.Generic.List[string]]::new()
-
-    $result = [regex]::Replace($Text, '(?<=\]\()([^)\s]+)(?=\))', {
+    return [regex]::Replace($Text, '(?<=\]\()([^)\s]+)(?=\))', {
         param($m)
         $target = $m.Groups[1].Value
 
@@ -145,16 +109,11 @@ function Convert-Links {
         $file, $anchor = $target -split '#', 2
         if ($file -notmatch '\.md$') { return $target }
 
-        $page = $pageMap[$file.ToLowerInvariant()]
-        if (-not $page) {
-            $broken.Add("$SourceName -> $target")
-            return $target
-        }
+        # Wiki links carry no .md: /wiki/Usage.md serves the raw text.
+        $page = $file -replace '\.md$'
         if ($anchor) { return "$page#$anchor" }
         return $page
     })
-
-    return [pscustomobject]@{ Text = $result; Broken = $broken }
 }
 
 function Add-Banner {
@@ -177,18 +136,18 @@ function Add-Banner {
 }
 
 function New-Sidebar {
-    param([Parameter(Mandatory)][string]$ReadmeText)
+    param([Parameter(Mandatory)][string]$HomeText)
 
-    # docs\README.md is already a complete, grouped index of every page, so the
+    # docs\Home.md is already a complete, grouped index of every page, so the
     # sidebar is that index with the prose descriptions trimmed off.
     $out = [System.Collections.Generic.List[string]]::new()
-    $out.Add("### [WebJEA]($($pageMap['readme.md']))")
+    $out.Add("### [WebJEA](Home)")
     $out.Add('')
 
     # A heading is only emitted once a bullet turns up under it, so prose-only
-    # sections of README (such as "About these documents") leave no empty group.
+    # sections of Home (such as "About these documents") leave no empty group.
     $pending = $null
-    foreach ($line in ($ReadmeText -split "`r?`n")) {
+    foreach ($line in ($HomeText -split "`r?`n")) {
         if ($line -match '^##\s+(.+?)\s*$') {
             $pending = $Matches[1]
             continue
@@ -212,32 +171,24 @@ $stage = Join-Path ([System.IO.Path]::GetTempPath()) ("webjea-wiki-" + [guid]::N
 New-Item -ItemType Directory -Path $stage -Force | Out-Null
 
 try {
-    $broken = [System.Collections.Generic.List[string]]::new()
     $pages = [System.Collections.Generic.List[string]]::new()
-    $readmeRendered = $null
+    $homeRendered = $null
 
     foreach ($file in $markdown) {
-        $page = $pageMap[$file.Name.ToLowerInvariant()]
         $raw = Get-Content -LiteralPath $file.FullName -Raw
 
-        $converted = Convert-Links -Text $raw -SourceName $file.Name
-        $broken.AddRange($converted.Broken)
+        $converted = Convert-Links -Text $raw
 
-        if ($file.Name -ieq 'README.md') { $readmeRendered = $converted.Text }
+        if ($file.Name -ceq 'Home.md') { $homeRendered = $converted }
 
-        $body = (Add-Banner -Text $converted.Text -SourceName $file.Name).TrimEnd() + "`n"
-        Set-Content -LiteralPath (Join-Path $stage "$page.md") -Value $body -NoNewline -Encoding utf8
-        $pages.Add("$page.md")
+        $body = (Add-Banner -Text $converted -SourceName $file.Name).TrimEnd() + "`n"
+        Set-Content -LiteralPath (Join-Path $stage $file.Name) -Value $body -NoNewline -Encoding utf8
+        $pages.Add($file.Name)
     }
 
-    if ($broken.Count -gt 0) {
-        throw "Unresolved documentation links (fix the link or add the page to docs\):`n  " +
-            ($broken -join "`n  ")
-    }
-
-    if ($readmeRendered) {
+    if ($homeRendered) {
         Set-Content -LiteralPath (Join-Path $stage '_Sidebar.md') `
-            -Value (New-Sidebar -ReadmeText $readmeRendered) -NoNewline -Encoding utf8
+            -Value (New-Sidebar -HomeText $homeRendered) -NoNewline -Encoding utf8
         $pages.Add('_Sidebar.md')
     }
 
@@ -272,7 +223,8 @@ try {
     # Replace the wiki's content wholesale: anything the docs no longer produce
     # is a stale page and must go. .git is the wiki clone's own metadata.
     $removed = [System.Collections.Generic.List[string]]::new()
-    $keep = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    # Case-sensitive, so a case-only rename leaves no duplicate page on Linux.
+    $keep = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     foreach ($name in $pages) { $keep.Add($name) | Out-Null }
     foreach ($name in $assets) { $keep.Add($name) | Out-Null }
 

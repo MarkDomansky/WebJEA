@@ -27,7 +27,7 @@ On a Linux host, create `logs/` before the first `up` and let the container's `a
 
 ## Options in docker-compose.yml
 
-- **Graph certificate instead of a client secret.** WebJEA uses this credential to read users' groups from Graph. Create a PFX ([Option A](../../../docs/entra-appreg.md#option-a-certificate-recommended)), put it in `certs/graph.pfx`, uncomment the `AzureAd__ClientCredentials__0__*` lines and the `./certs` mount, and remove `AzureAd__ClientSecret`.
+- **Graph certificate instead of a client secret.** WebJEA uses this credential to read users' groups from Graph. Create a PFX ([Option A](../../../docs/Entra-appreg.md#option-a-certificate-recommended)), put it in `certs/graph.pfx`, uncomment the `AzureAd__ClientCredentials__0__*` lines and the `./certs` mount, and remove `AzureAd__ClientSecret`.
 - **HTTPS from the container.** Uncomment the `ASPNETCORE_URLS` and `Kestrel__*` lines, the `8443` port and the `./https` mount, as in [02-https](../02-https/).
 - **Live script editing.** Add `- ./scripts:/webjea/scripts:ro` under `volumes:` to use the host folder instead of the copy in the image.
 

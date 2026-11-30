@@ -16,7 +16,7 @@ The main goals for WebJEA:
 
 ## Features
 
-* Control access via Active Directory groups and users, or Entra ID groups, users, and app roles (user only sees scripts they have access to) — see [docs/authentication.md](docs/authentication.md)
+* Control access via Active Directory groups and users, or Entra ID groups, users, and app roles (user only sees scripts they have access to) — see [docs/Authentication.md](docs/Authentication.md)
 * Mobile support using a responsive UI
 * Parses PowerShell advanced functions formatting for SYNOPSIS, DESCRIPTION, parameter names, variable types, and validation requirements
 * Supports pre-populating forms from ticketing systems or other sources via query-string parameters on `/command.html?cmdid=...` (GET only — keep values short and non-sensitive: they appear in logs and browser history, and very long query strings can hit server or proxy limits). POST to any page URL returns 405; the API is the only POST surface.
@@ -36,10 +36,10 @@ The main goals for WebJEA:
 
 ## Requirements
 
-* WebJEA runs on **ASP.NET Core (.NET 10)** and hosts **PowerShell 7** in-process. Scripts execute under PowerShell 7 — see [docs/powershell7.md](docs/powershell7.md) for the (small) compatibility differences from Windows PowerShell 5.1.
+* WebJEA runs on **ASP.NET Core (.NET 10)** and hosts **PowerShell 7** in-process. Scripts execute under PowerShell 7 — see [docs/Powershell7.md](docs/Powershell7.md) for the (small) compatibility differences from Windows PowerShell 5.1.
 * Windows Server for the classic domain-joined deployment with Integrated Windows Authentication; a domain-joined server is required for AD group authorization. WebJEA installs as a self-hosted **Windows service** on Kestrel — no IIS role and no .NET runtime prerequisite, since the release is a self-contained package.
-* Alternatively, hosting on Windows without AD is supported using **Entra ID** authentication — see [docs/authentication.md](docs/authentication.md).
-* Prebuilt Docker images for Linux containers are published with every release — see [docs/docker.md](docs/docker.md), and [examples/](examples/) for setups to copy.
+* Alternatively, hosting on Windows without AD is supported using **Entra ID** authentication — see [docs/Authentication.md](docs/Authentication.md).
+* Prebuilt Docker images for Linux containers are published with every release — see [docs/Docker-Installation.md](docs/Docker-Installation.md), and [examples/](examples/) for setups to copy.
 * CPU/RAM Requirements will depend significantly on your usage. <br>_Expect roughly the cost of spinning up a PowerShell 7 runspace per execution plus typical ASP.NET Core consumption.  Your usage will vary greatly depending on what your script does._
 
 ### Recommended
@@ -61,18 +61,18 @@ There are some limitations with WebJEA.  All of these are considered areas for f
 * PSCredential is not a supported input.
 * All Parameters are passed to the script as strings.
 * All Output is treated as a string.<br> _All output is piped to Out-String to generate usable output from any return data.  To control your output more granularly, use format-table/list, selects, etc before Out-String receives the data._
-* Supported authentication methods are Integrated Windows Authentication and Entra ID (see [docs/authentication.md](docs/authentication.md)).
+* Supported authentication methods are Integrated Windows Authentication and Entra ID (see [docs/Authentication.md](docs/Authentication.md)).
 
 ## Installation
 
-The included `Deploy.ps1` installs and configures WebJEA as a self-hosted **Windows service** on Kestrel — no IIS, no prerequisites to install (the release is self-contained).  Running multiple instances (formerly sub-application installs under one IIS site) is now done with one container per instance — see [docs/docker.md](docs/docker.md).  See [docs/deployment-migration.md](docs/deployment-migration.md) for what changed from the WebForms/IIS releases, including how to migrate an existing IIS install.  Check the [Documentation](docs/README.md) for more information.
+The included `Deploy.ps1` installs and configures WebJEA as a self-hosted **Windows service** on Kestrel — no IIS, no prerequisites to install (the release is self-contained).  Running multiple instances (formerly sub-application installs under one IIS site) is now done with one container per instance — see [docs/Docker-Installation.md](docs/Docker-Installation.md).  See [docs/Migration.md](docs/Migration.md) for what changed from the WebForms/IIS releases, including how to migrate an existing IIS install.  Check the [Documentation](docs/Home.md) for more information.
 
-**Breaking change:** listeners and the HTTPS certificate now use Kestrel's native `Kestrel:Endpoints` configuration, with the certificate selected by subject. In `settings.json`, `CertThumbprint` is replaced by `CertSubject`, or by `CertPath` for a PFX file that Kestrel reloads on renewal (best for ACME certificates). The app no longer reads `WebJEA:HttpPort`/`HttpsPort`/`CertThumbprint`; re-run `Deploy.ps1` to migrate. Passwords are no longer read from `settings.json`: pass a regular service account's password with `-ServicePassword` (and a PFX password with `-CertPassword`). See [docs/deployment-migration.md](docs/deployment-migration.md) and [docs/Certificate-Renewal.md](docs/Certificate-Renewal.md).
+**Breaking change:** listeners and the HTTPS certificate now use Kestrel's native `Kestrel:Endpoints` configuration, with the certificate selected by subject. In `settings.json`, `CertThumbprint` is replaced by `CertSubject`, or by `CertPath` for a PFX file that Kestrel reloads on renewal (best for ACME certificates). The app no longer reads `WebJEA:HttpPort`/`HttpsPort`/`CertThumbprint`; re-run `Deploy.ps1` to migrate. Passwords are no longer read from `settings.json`: pass a regular service account's password with `-ServicePassword` (and a PFX password with `-CertPassword`). See [docs/Migration.md](docs/Migration.md) and [docs/Certificates.md](docs/Certificates.md).
 
 Installation Steps:
 1. Build a server, get a certificate, create a managed service account (gMSA).
 2. Go to [Releases](https://github.com/markdomansky/WebJEA/releases), download and extract the latest release.
-3. Copy `settings.template.json` to e.g. `settings.json` and fill in the machine/site name, certificate (subject or PFX path), service account, ports, and deployment folders — see [docs/Installation.md](docs/Installation.md).
+3. Copy `settings.template.json` to e.g. `settings.json` and fill in the machine/site name, certificate (subject or PFX path), service account, ports, and deployment folders — see [docs/Windows-Installation.md](docs/Windows-Installation.md).
 4. From an elevated prompt — Windows PowerShell 5.1 (`powershell.exe`) or PowerShell 7 (`pwsh`) — run `.\Deploy.ps1 -SettingsFile .\settings.json`. This copies the release, and creates and starts the WebJEA Windows service.
 5. Reboot should not be needed, but is recommended following first deployment.
 
@@ -109,7 +109,7 @@ _The WebJEAConfig PowerShell module is retired; edit `webjea.json` directly._
 
 ## In-place Upgrades
 
-In-place upgrades remain straightforward: replace the `.\site` files in place, but keep your local configuration (`appsettings.Production.json` or environment variables, and `nlog.config`).  Upgrading from a WebForms (pre-.NET 10) release is **not** an in-place upgrade — see [docs/deployment-migration.md](docs/deployment-migration.md).
+In-place upgrades remain straightforward: replace the `.\site` files in place, but keep your local configuration (`appsettings.Production.json` or environment variables, and `nlog.config`).  Upgrading from a WebForms (pre-.NET 10) release is **not** an in-place upgrade — see [docs/Migration.md](docs/Migration.md).
 
 ## License
 

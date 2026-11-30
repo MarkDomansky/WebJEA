@@ -221,7 +221,7 @@ public class GraphGroupLoader
         {
             dlog.Warn("Entra: Microsoft Graph denied access (" + ConsentRequiredCode + "): GroupMember.Read.All has not been " +
                       "granted admin consent. Group display names in PermittedGroups and the >200-group overage lookup " +
-                      "won't work until it is. Grant admin consent (docs/entra-appreg.md Step 5), then have users sign out " +
+                      "won't work until it is. Grant admin consent (docs/Entra-appreg.md Step 5), then have users sign out " +
                       "and back in.");
         }
         else

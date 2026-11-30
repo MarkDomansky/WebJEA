@@ -1,0 +1,31 @@
+# WebJEA with extra PowerShell modules built into the image. From this folder:
+#
+#   1. List the modules you need in ./Dockerfile (README.md).
+#   2. Copy .env.example to .env and fill it in.
+#   3. docker compose up -d
+#
+# The image adds the modules and bakes in ./scripts (see ./Dockerfile). Plain HTTP
+# on localhost keeps the example short; for HTTPS, see ../02-https or
+# ../05-compose-nginx.
+name: webjea-modules
+services:
+  webjea:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        WEBJEA_TAG: ${WEBJEA_TAG:-latest}
+    image: webjea-modules:latest
+    pull_policy: build
+    ports:
+      - "8080:8080"
+    environment:
+      Authentication__Mode: Entra
+      AzureAd__Instance: https://login.microsoftonline.com/
+      AzureAd__TenantId: ${TENANT_ID}
+      AzureAd__ClientId: ${CLIENT_ID}
+      AzureAd__ClientSecret: ${WEBJEA_CLIENT_SECRET}
+      AzureAd__CallbackPath: /signin-oidc
+    volumes:
+      - ./logs:/webjea/logs
+    restart: unless-stopped

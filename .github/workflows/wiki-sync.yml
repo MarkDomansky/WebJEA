@@ -2,7 +2,7 @@ name: Sync Wiki
 # Publishes docs\ to https://github.com/markdomansky/WebJEA/wiki.
 #
 # docs\ is the source of truth; the wiki is a generated, read-only mirror of
-# the GA branch. sync-wiki.ps1 does the rendering (page names, link rewriting,
+# the GA branch. sync-wiki.ps1 does the rendering (link rewriting,
 # sidebar, "generated" banners) - see the comments in that script.
 #
 # The wiki intentionally tracks master only. Docs on alpha/beta describe

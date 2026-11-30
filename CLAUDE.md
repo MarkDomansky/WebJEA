@@ -13,6 +13,6 @@ Versions are **not** set by hand. `semantic-release` reads the commit messages o
 
 Never edit the GitHub wiki, and never treat it as a source of content: pushes to `master` that touch `docs\` regenerate it wholesale via `.github/workflows/wiki-sync.yml` + `sync-wiki.ps1`. All user documentation is authored in `docs\`.
 
-- Adding a docs file whose name would make a poor wiki title (lowercase, or an abbreviation) means adding an entry to `$PageNameOverrides` in `.github/workflows/sync-wiki.ps1`.
-- A relative `*.md` link that points at no file in `docs\` **fails the sync workflow** by design. Verify with `.\.github\workflows\sync-wiki.ps1 -WikiPath . -TestOnly`, which renders to a temp folder and writes nothing.
+- The sync never renames pages, so renaming a docs file changes its wiki URL. Add new docs to the index in `docs\Home.md`, not `docs\README.md`, which only links to it.
+- The sync **does not check links**. After renaming or deleting a docs file, search the whole repo for links to it and update them, matching the file name's case. `.\.github\workflows\sync-wiki.ps1 -WikiPath . -TestOnly` previews the output in a temp folder without touching the wiki; it is not a link check.
 - See the Documentation section of CONTRIBUTING.md.

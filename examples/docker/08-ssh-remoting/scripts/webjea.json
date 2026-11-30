@@ -1,0 +1,15 @@
+{
+    "$schema": "https://www.schemastore.org/webjea.json",
+    "Title": "WebJEA",
+    "DashboardHtml": "<b>PowerShell remoting example</b>",
+    "BasePath": "/webjea/scripts",
+    "LogParameters": true,
+    "PermittedGroups": ["you@contoso.com"],
+    "Commands": [{
+        "Id": "serverprocess",
+        "DisplayName": "Server processes",
+        "Synopsis": "Shows a server's details and top processes, using PowerShell remoting over SSH.",
+        "PermittedGroups": ["you@contoso.com"],
+        "Script": "Get-ServerProcess.ps1"
+    }]
+}
